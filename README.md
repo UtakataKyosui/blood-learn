@@ -53,6 +53,17 @@ blood guide   # 手元で読める公式の早見表
 for d in lessons/*/; do (cd "$d" && blood check && blood test); done
 ```
 
+## 書式をそろえる
+
+Blood v0.0.28には `blood fmt` がまだないので、有志の [blood-fmt](https://github.com/jibone/blood-fmt) v0.3.0 を使います。空白と字下げだけを整え、改行の位置は変えません。
+
+```sh
+tools/blood-fmt.sh --diff .    # どう変わるかを見る（書きかえない）
+tools/blood-fmt.sh .           # 書きかえる
+```
+
+初回だけ配布物を `.tools/` に落とし、SHA-256が合ったときだけ動かします。Mac（Apple Silicon）とLinuxで使えます。書きかえたあとは、上のコマンドで全部のレッスンを確かめてください。
+
 ## Claude Codeと使う
 
 Bloodの公式Skillを `.claude/skills/blood/` に入れてあります。このフォルダーでClaude Codeを開くと、`.blood` のファイルを扱うときに自動で読まれます。`/blood` と打って呼び出すこともできます。
