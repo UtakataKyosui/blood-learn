@@ -1,0 +1,63 @@
+namespace ownership
+
+/// 買い物リスト。`Vec` と `str` を持つので、値の持ち主は1人だけになる。
+@derive(Eq, Show)
+pub struct Basket { owner: str, items: Vec<str> }
+
+/// 読むだけ。何も付けない引数は「借りて読む」。
+pub fn count(b: Basket) -> u64 { b.items.len() }
+
+/// 書きかえる。`mut` を付けた引数は、呼び出し元の値を直接変える。
+pub fn add(mut b: Basket, item: str) {
+    b.items.push(item.clone())
+}
+
+/// 受け取って使い切る。`move` を付けた引数は、呼び出し元の手を離れる。
+pub fn checkout(move b: Basket) -> str {
+    let Basket { owner, items } = move b
+    "$owner: ${std.text.join(items, "、")}"
+}
+
+/// 借りたものの一部を、コピーせずに貸す。`view` は「まだ持ち主は別にいる」という印。
+pub fn first_item(b: Basket) -> view str {
+    if b.items.is_empty() { "" } else { b.items[0] }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let basket = Basket { owner: "泡沫", items: [] }
+    add(mut basket, "りんご")
+    add(mut basket, "パン")
+    std.sys.Stdio.write_out("${count(basket)}個、最初は${first_item(basket)}\n")?
+    std.sys.Stdio.write_out("${checkout(move basket)}\n")?
+}
+
+test "借りて読む、mutで変える、moveで渡す" {
+    let basket = Basket { owner: "a", items: [] }
+    add(mut basket, "x")
+    add(mut basket, "y")
+    assert count(basket) == 2
+    assert checkout(move basket) == "a: x、y"
+}
+
+test "cloneすると別々の値になる" {
+    let first = Basket { owner: "a", items: ["x"] }
+    let second = first.clone()
+    add(mut second, "y")
+    assert count(first) == 1
+    assert count(second) == 2
+}
+
+test "viewを使い終われば、また変えられる" {
+    let basket = Basket { owner: "a", items: ["x"] }
+    assert first_item(basket) == "x"
+    add(mut basket, "y")
+    assert count(basket) == 2
+}
+
+test "数はコピーされるので、渡しても残る" {
+    let n: u64 = 1
+    let m = n
+    n += 1
+    assert n == 2
+    assert m == 1
+}

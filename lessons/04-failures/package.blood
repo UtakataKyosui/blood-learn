@@ -1,0 +1,5 @@
+Package {
+    name: "failures"
+    entry: "failures.main"
+    toolchain: "0.0.28"
+}

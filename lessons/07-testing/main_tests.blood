@@ -1,0 +1,35 @@
+namespace testing
+
+/// `MemFs` はメモリの中だけのファイル。テストが本物のファイルを汚さない。
+test "足した順に読める" {
+    provide { std.sys.MemFs } {
+        assert add("所有権")? == 1
+        assert add("needs")? == 2
+        assert load()? == ["所有権", "needs"]
+    }
+}
+
+test "provideごとに新しい状態から始まる" {
+    provide { std.sys.MemFs } {
+        assert load()?.is_empty()
+    }
+}
+
+/// `main` も、まわりを差しかえればそのまま呼べる。
+test "一覧を画面に出す" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.write_text(PATH, "a\n\nb\n")?
+        assert main() == 0
+        assert std.sys.Stdio.Capture.stdout_text()? == "- a\n- b\n"
+    }
+}
+
+/// 引数に `seed` と `Tape` を取ると、いろいろな入力で何度も動く。
+/// 例を選ぶ代わりに、「いつでも成り立つこと」を書く。
+test "どんな長さでも全部入り、余りは1行より少ない" (seed: u64, mut random: std.Tape) {
+    let bytes = random.pick(10_000)
+    let width = random.pick(100) + 1
+    let n = lines_needed(bytes, width)
+    assert n * width >= bytes
+    assert n * width < bytes + width
+}

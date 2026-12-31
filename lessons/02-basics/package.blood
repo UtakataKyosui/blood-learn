@@ -1,0 +1,5 @@
+Package {
+    name: "basics"
+    entry: "basics.main"
+    toolchain: "0.0.28"
+}

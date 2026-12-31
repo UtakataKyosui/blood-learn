@@ -1,0 +1,57 @@
+namespace services
+
+/// 何分さわらなかったら切れるか。
+const LIMIT_NS: u64 = 30 * 60 * 1_000_000_000
+
+/// ログインの記録。`touched` は最後に使った時刻（ナノ秒）。
+@derive(Eq, Show)
+pub struct Session { user: str, touched: u64 }
+
+/// 時計を使うので `needs { std.sys.Clock }` と書く。書き忘れると `blood check` が止める。
+pub fn start(user: str) -> Session needs { std.sys.Clock } {
+    Session { user: user.clone(), touched: std.sys.Clock.now() }
+}
+
+pub fn is_expired(s: Session) -> bool needs { std.sys.Clock } {
+    std.sys.Clock.now() - s.touched >= LIMIT_NS
+}
+
+/// 自分でもサービスを作れる。`service` は「できること」の一覧で、TypeScriptの `interface` に近い。
+pub service Notifier {
+    fn send(to: str, body: str) -> () fails { Undelivered };
+}
+
+/// 通知が届かなかった。
+@derive(Eq, Show)
+pub struct Undelivered { to: str }
+
+/// `layer` は中身。これは画面に出すだけの通知。
+pub layer Notifier.Console: Notifier needs { std.sys.Stdio } {
+    fn send(to: str, body: str) -> () { std.sys.Stdio.eprintln("[$to] $body") }
+}
+
+/// 必ず失敗する通知。うまくいかない場合をテストするために使う。
+pub layer Notifier.Broken: Notifier {
+    fn send(to: str, body: str) -> () fails { Undelivered } { fail Undelivered { to: to.clone() } }
+}
+
+/// 呼び出す関数の `needs` も並べる。どの `layer` が使われるかは、ここでは決めない。
+pub fn warn_if_expired(s: Session) -> str needs { Notifier, std.sys.Clock } {
+    if !is_expired(s) {
+        return "有効"
+    }
+    try {
+        Notifier.send(s.user, "もう一度ログインしてください")?
+        "通知した"
+    } catch {
+        Undelivered { to } => "$toに通知できなかった",
+    }
+}
+
+/// 入口で `provide` を使い、本番の `layer` を選ぶ。
+pub fn main() needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    provide { Notifier.Console } {
+        let fresh = start("泡沫")
+        std.sys.Stdio.write_out("${warn_if_expired(fresh)}\n")?
+    }
+}

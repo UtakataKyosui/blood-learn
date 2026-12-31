@@ -1,0 +1,15 @@
+namespace hello
+
+/// 挨拶の文を作る。画面には触らないので、テストしやすい。
+pub fn greet(name: str) -> str {
+    "hello, $name"
+}
+
+/// プログラムの入口。画面に書く権限 `Stdio` を使うことを `needs` で宣言する。
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${greet("blood")}\n")?
+}
+
+test "名前を入れて挨拶する" {
+    assert greet("blood") == "hello, blood"
+}

@@ -1,0 +1,40 @@
+namespace ownership
+
+/// 練習1: `from` の中身を全部 `into` の後ろへ移す。`from` は使い切る。
+/// ヒント: `for x in move from { .. }` で、中身を1つずつ受け取れる。
+priv fn merge(mut into: Basket, move from: Basket) {
+    into.items.clear()
+}
+
+@skip("練習1を書いたら、この行を消す")
+test "練習1: 2つのかごを合わせる" {
+    let a = Basket { owner: "a", items: ["x"] }
+    let b = Basket { owner: "b", items: ["y", "z"] }
+    merge(mut a, move b)
+    assert a == Basket { owner: "a", items: ["x", "y", "z"] }
+}
+
+/// 練習2: `item` と同じものを全部取り除き、取り除いた数を返す。
+/// ヒント: `Vec` の `retain` は、条件に合うものだけを残す。
+priv fn remove_all(mut b: Basket, item: str) -> u64 {
+    b.items.len()
+}
+
+@skip("練習2を書いたら、この行を消す")
+test "練習2: 取り除く" {
+    let b = Basket { owner: "a", items: ["x", "y", "x"] }
+    assert remove_all(mut b, "x") == 2
+    assert b.items == ["y"]
+}
+
+/// 練習3: いちばん長い品名を、コピーせずに `view` で返す。空なら "" を返す。
+priv fn longest(b: Basket) -> view str {
+    ""
+}
+
+@skip("練習3を書いたら、この行を消す")
+test "練習3: いちばん長い品名" {
+    let b = Basket { owner: "a", items: ["tea", "bread", "egg"] }
+    assert longest(b) == "bread"
+    assert b.items.len() == 3
+}

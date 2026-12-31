@@ -1,0 +1,70 @@
+namespace failures
+
+/// 失敗も、ふつうの `struct` や `enum` で表す。
+@derive(Copy, Eq, Show)
+pub enum BadAge {
+    TooYoung { age: u64 },
+    TooOld { age: u64 },
+}
+
+/// 起こりうる失敗を `fails` に書く。戻り値の型とは別の場所になる。
+pub fn check_age(age: u64) -> u64 fails { BadAge } {
+    if age < 18 {
+        fail .TooYoung(age)
+    }
+    if age > 120 {
+        fail .TooOld(age)
+    }
+    age
+}
+
+/// `?` は失敗を呼び出し元へ渡す。渡す可能性のある型は、全部 `fails` に並べる。
+pub fn parse_age(text: str) -> u64 fails { BadAge, std.Malformed, std.Overflow } {
+    let n = std.num.parse_u64(text.trim())?
+    check_age(n)?
+}
+
+/// `??` は、どんな失敗でも同じ値に置きかえる。
+pub fn age_or_zero(text: str) -> u64 {
+    parse_age(text) ?? 0
+}
+
+/// `try` と `catch` で、失敗の種類ごとに答えを変える。
+pub fn explain(text: str) -> str {
+    try {
+        let age = parse_age(text)?
+        "$age歳で受け付けました"
+    } catch {
+        BadAge.TooYoung(age) => "$age歳は若すぎます",
+        BadAge.TooOld(age) => "$age歳は確認が必要です",
+        std.Malformed { at } => "数字として読めません（$atバイト目）",
+        std.Overflow {} => "数が大きすぎます",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("既定値: ${age_or_zero("abc")}\n")?
+    for text in ["20", "7", "abc"] {
+        std.sys.Stdio.write_out("$text: ${explain(text)}\n")?
+    }
+}
+
+test "成功したとき" {
+    assert parse_age(" 20 ")? == 20
+}
+
+test "失敗を既定値にする" {
+    assert age_or_zero("7") == 0
+    assert age_or_zero("abc") == 0
+}
+
+test "失敗ごとに説明する" {
+    assert explain("20") == "20歳で受け付けました"
+    assert explain("7") == "7歳は若すぎます"
+    assert explain("300") == "300歳は確認が必要です"
+}
+
+test "失敗をResultの値にする" {
+    let r = try check_age(7)
+    assert r == .Err(BadAge.TooYoung(7))
+}

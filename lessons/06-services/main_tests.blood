@@ -1,0 +1,29 @@
+/// テストを別のファイルに分けるときは、名前を `*_tests.blood` にする。
+namespace services
+
+test "30分たつと切れる" {
+    provide { std.sys.Clock.Test } {
+        let s = start("a")
+        std.sys.Clock.Test.advance(std.time.seconds(29 * 60))
+        assert !is_expired(s)
+        std.sys.Clock.Test.advance(std.time.seconds(60))
+        assert is_expired(s)
+    }
+}
+
+test "切れたら画面に通知する" {
+    provide { Notifier.Console, std.sys.Clock.Test, std.sys.Stdio.Capture } {
+        let s = start("a")
+        std.sys.Clock.Test.advance(std.time.seconds(3600))
+        assert warn_if_expired(s) == "通知した"
+        assert std.sys.Stdio.Capture.stderr_text()? == "[a] もう一度ログインしてください\n"
+    }
+}
+
+test "通知に失敗しても止まらない" {
+    provide { Notifier.Broken, std.sys.Clock.Test } {
+        let s = start("a")
+        std.sys.Clock.Test.advance(std.time.seconds(3600))
+        assert warn_if_expired(s) == "aに通知できなかった"
+    }
+}

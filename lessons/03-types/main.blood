@@ -1,0 +1,80 @@
+namespace types
+
+/// 注文の1行。`qty` には既定値があるので、書くときに省ける。
+@derive(Eq, Show)
+pub struct Line { sku: str, price: u64, qty: u64 = 1 }
+
+/// 型の名前に続けて定義し、最初の引数がその型なら、`line.total()` と呼べる。
+pub fn Line.total(l: Line) -> u64 { l.price * l.qty }
+
+/// 注文の状態。`Paid` と `Cancelled` だけがデータを持つ。
+@derive(Eq, Show)
+pub enum Status {
+    Open,
+    Paid { at: u64 },
+    Cancelled { reason: str },
+}
+
+/// `match` はすべての場合を書く。1つ消すと `blood check` が止める。
+pub fn describe(s: Status) -> str {
+    match s {
+        .Open => "未払い",
+        .Paid(at) => "支払い済み（時刻 $at）",
+        .Cancelled(reason) => "取り消し: $reason",
+    }
+}
+
+/// 見つからないかもしれない値は `Option` で返す。`null` はない。
+pub fn find_line(lines: [Line], sku: str) -> Option<Line> {
+    for line in lines {
+        if line.sku == sku {
+            return .Some(line.clone())
+        }
+    }
+    .None
+}
+
+/// `is` は、形が合うか調べながら中身を取り出す。
+pub fn price_of(lines: [Line], sku: str) -> u64 {
+    if find_line(lines, sku) is .Some(line) {
+        line.price
+    } else {
+        0
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let lines = [Line { sku: "pen", price: 120, qty: 3 }, Line { sku: "note", price: 200 }]
+    for line in lines {
+        std.sys.Stdio.write_out("${line.sku}: ${line.total()}円\n")?
+    }
+    std.sys.Stdio.write_out("noteの単価: ${price_of(lines, "note")}円\n")?
+    std.sys.Stdio.write_out("${describe(.Open)}\n")?
+}
+
+test "既定値と更新" {
+    let one = Line { sku: "pen", price: 120 }
+    assert one.qty == 1
+    assert one.total() == 120
+    let three = Line { qty: 3, ..one }
+    assert three.total() == 360
+}
+
+test "状態ごとの説明" {
+    assert describe(.Open) == "未払い"
+    assert describe(.Paid(5)) == "支払い済み（時刻 5）"
+    assert describe(.Cancelled("在庫切れ")) == "取り消し: 在庫切れ"
+}
+
+test "Optionを開く" {
+    let lines = [Line { sku: "pen", price: 120 }]
+    assert price_of(lines, "pen") == 120
+    assert price_of(lines, "eraser") == 0
+    let found = find_line(lines, "eraser")
+    assert found is .None
+}
+
+test "deriveしたShowは型の名前も出す" {
+    let s = Status.Paid { at: 3 }
+    assert "$s" == "Status.Paid { at: 3 }"
+}

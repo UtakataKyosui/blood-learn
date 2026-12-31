@@ -1,0 +1,48 @@
+namespace testing
+
+/// 練習1: `index` 番目（0から数える）のメモを消して保存し、消したメモを返す。
+/// 番号がなければ `std.NotFound` で失敗させる。
+/// ヒント: `Vec` の `remove(i)?` は、番号がないと `std.NotFound` で失敗する。
+priv fn remove(index: u64) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.NotFound } {
+    let notes = load()?
+    notes[index].clone()
+}
+
+@skip("練習1を書いたら、この行を消す")
+test "練習1: 消して保存する" {
+    provide { std.sys.MemFs } {
+        let _ = add("a")?
+        let _ = add("b")?
+        assert remove(0)? == "a"
+        assert load()? == ["b"]
+        assert (remove(9) ?? "なし") == "なし"
+    }
+}
+
+/// 25件ずつのページに分けたときのページ数。どこかが間違っている。
+priv fn page_count(rows: u64) -> u64 { rows / 25 }
+
+/// 練習2: まず `@skip` を消してそのまま動かし、見つかった最小の入力を記録する。
+/// そのあと `page_count` を直す。
+@skip("練習2で最初に消す")
+test "練習2: 全部の行がページに入る" (seed: u64, mut random: std.Tape) {
+    let rows = random.pick(1000)
+    assert page_count(rows) * 25 >= rows
+}
+
+/// 練習3: リストを逆順にする。直したら、下のテストも自分で1つ完成させる。
+priv fn reversed(xs: [u64]) -> Vec<u64> {
+    xs.to_vec()
+}
+
+@skip("練習3を書いたら、この行を消す")
+test "練習3: 逆順" {
+    assert reversed([1, 2, 3]) == [3, 2, 1]
+}
+
+/// 「2回逆順にすると元に戻る」を書く。`xs` は長さ0から8のでたらめなリスト。
+@skip("練習3を書いたら、この行を消す")
+test "練習3: 2回で元に戻る" (seed: u64, mut random: std.Tape) {
+    let xs: Vec<u64> = random.vec(8) { mut t => t.pick(100) }
+    assert xs.len() == 99
+}

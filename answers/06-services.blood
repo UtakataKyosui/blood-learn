@@ -1,0 +1,46 @@
+namespace services
+
+/// 練習1: 使ったことにして、`touched` を今の時刻に書きかえる。
+/// `needs` も自分で足す。
+priv fn touch(mut s: Session) needs { std.sys.Clock } {
+    s.touched = std.sys.Clock.now()
+}
+
+test "練習1: 使うと期限が延びる" {
+    provide { std.sys.Clock.Test } {
+        let s = start("a")
+        std.sys.Clock.Test.advance(std.time.seconds(20 * 60))
+        touch(mut s)
+        std.sys.Clock.Test.advance(std.time.seconds(20 * 60))
+        assert !is_expired(s)
+    }
+}
+
+/// 練習2: 切れるまでの残りを秒で返す。もう切れていれば0を返す。
+/// `u64` の引き算は、答えが負になると実行中に止まる。先に比べること。
+priv fn seconds_left(s: Session) -> u64 needs { std.sys.Clock } {
+    let used = std.sys.Clock.now() - s.touched
+    if used >= LIMIT_NS { 0 } else { (LIMIT_NS - used) / 1_000_000_000 }
+}
+
+test "練習2: 残り時間" {
+    provide { std.sys.Clock.Test } {
+        let s = start("a")
+        std.sys.Clock.Test.advance(std.time.seconds(60))
+        assert seconds_left(s) == 29 * 60
+        std.sys.Clock.Test.advance(std.time.seconds(3600))
+        assert seconds_left(s) == 0
+    }
+}
+
+/// 練習3: 名前の頭に「★」を付けて画面に出す `layer` を、`Notifier.Console` をまねて完成させる。
+priv layer Notifier.Star: Notifier needs { std.sys.Stdio } {
+    fn send(to: str, body: str) -> () { std.sys.Stdio.eprintln("★$to: $body") }
+}
+
+test "練習3: 自分のlayer" {
+    provide { Notifier.Star, std.sys.Stdio.Capture } {
+        Notifier.send("a", "hi")?
+        assert std.sys.Stdio.Capture.stderr_text()? == "★a: hi\n"
+    }
+}

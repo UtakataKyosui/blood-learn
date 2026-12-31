@@ -1,0 +1,48 @@
+namespace failures
+
+@derive(Copy, Eq, Show)
+pub struct Empty {}
+
+/// 練習1: 平均を返す。空のときは `Empty` で失敗させる。
+priv fn average(xs: [u64]) -> u64 fails { Empty } {
+    if xs.is_empty() {
+        fail Empty {}
+    }
+    let total: u64 = 0
+    for x in xs {
+        total += x
+    }
+    total / xs.len()
+}
+
+test "練習1: 平均" {
+    assert average([2, 4, 9])? == 5
+    assert (try average([])) == .Err(Empty {})
+}
+
+/// 練習2: 2つの文字列を数として足す。失敗は `?` で呼び出し元へ渡す。
+priv fn add_text(a: str, b: str) -> u64 fails { std.Malformed, std.Overflow } {
+    std.num.parse_u64(a)? + std.num.parse_u64(b)?
+}
+
+test "練習2: 文字列の足し算" {
+    assert add_text("3", "4")? == 7
+    assert (add_text("3", "x") ?? 99) == 99
+}
+
+/// 練習3: 数字でなければ "数字を入れてください"、大きすぎれば "小さい数にしてください"、
+/// 成功なら "合計は7" のように返す。
+priv fn sum_message(a: str, b: str) -> str {
+    try {
+        "合計は${add_text(a, b)?}"
+    } catch {
+        std.Malformed { .. } => "数字を入れてください",
+        std.Overflow {} => "小さい数にしてください",
+    }
+}
+
+test "練習3: 失敗を説明する" {
+    assert sum_message("3", "4") == "合計は7"
+    assert sum_message("3", "x") == "数字を入れてください"
+    assert sum_message("99999999999999999999", "1") == "小さい数にしてください"
+}

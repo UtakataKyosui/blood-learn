@@ -1,0 +1,44 @@
+namespace types
+
+/// 図形。数だけを持つので、`Copy` にできる。
+@derive(Copy)
+pub enum Shape {
+    Square { side: u64 },
+    Rect { w: u64, h: u64 },
+}
+
+/// 練習1: 面積を返す。
+priv fn area(s: Shape) -> u64 {
+    match s {
+        .Square(side) => side,
+        .Rect { w, h } => w + h,
+    }
+}
+
+@skip("練習1を書いたら、この行を消す")
+test "練習1: 面積" {
+    assert area(.Square(4)) == 16
+    assert area(.Rect { w: 2, h: 3 }) == 6
+}
+
+/// 練習2: 支払い済みならその時刻を、それ以外なら `.None` を返す。
+priv fn paid_at(s: Status) -> Option<u64> {
+    if s is .Open { .Some(0) } else { .None }
+}
+
+@skip("練習2を書いたら、この行を消す")
+test "練習2: 支払い時刻" {
+    assert paid_at(.Paid(9)) == .Some(9)
+    assert paid_at(.Open) == .None
+}
+
+/// 練習3: 練習2の結果を使い、時刻がないときは `fallback` を返す。
+priv fn paid_at_or(s: Status, fallback: u64) -> u64 {
+    fallback
+}
+
+@skip("練習3を書いたら、この行を消す")
+test "練習3: ないときの代わり" {
+    assert paid_at_or(.Paid(9), 1) == 9
+    assert paid_at_or(.Cancelled("x"), 1) == 1
+}

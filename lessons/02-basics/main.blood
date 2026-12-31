@@ -1,0 +1,71 @@
+namespace basics
+
+/// 0から `n` までの合計。`1..=n` は `n` を含み、`0..n` は含まない。
+pub fn sum_to(n: u64) -> u64 {
+    let total: u64 = 0
+    for i in 1..=n {
+        total += i
+    }
+    total
+}
+
+/// `if` は式なので、そのまま関数の結果になる。
+priv fn size_label(n: u64) -> str {
+    if n == 0 {
+        "空"
+    } else if n < 10 {
+        "少ない"
+    } else {
+        "多い"
+    }
+}
+
+/// 偶数だけを2倍した新しい `Vec` を作る。
+priv fn doubled_evens(xs: [u64]) -> Vec<u64> {
+    [x * 2 for x in xs if x % 2 == 0]
+}
+
+/// 文字列は `+` ではなく `push` で足す。
+pub fn bullet_list(items: [str]) -> str {
+    let out = ""
+    for item in items {
+        out.push("- $item\n")
+    }
+    out
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let n: u64 = 10
+    std.sys.Stdio.write_out("1から${n}までの合計は${sum_to(n)}\n")?
+    std.sys.Stdio.write_out(bullet_list(["let", "for", "if"]))?
+}
+
+test "合計" {
+    assert sum_to(4) == 10
+    assert sum_to(0) == 0
+}
+
+test "ifは値を返す" {
+    assert size_label(0) == "空"
+    assert size_label(3) == "少ない"
+    assert size_label(10) == "多い"
+}
+
+test "内包表記" {
+    let got = doubled_evens([1, 2, 3, 4])
+    assert got == [4, 8]
+}
+
+test "文字列を組み立てる" {
+    assert bullet_list(["a", "b"]) == "- a\n- b\n"
+}
+
+test "strの長さは文字数ではなくバイト数" {
+    let word = "泡沫"
+    assert word.len() == 6
+    let count: u64 = 0
+    for _ in word.chars() {
+        count += 1
+    }
+    assert count == 2
+}

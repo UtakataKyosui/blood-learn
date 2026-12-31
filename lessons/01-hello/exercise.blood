@@ -1,0 +1,22 @@
+namespace hello
+
+/// 練習1: `"おはよう、blood！"` のように、朝の挨拶を返す。
+priv fn good_morning(name: str) -> str {
+    "TODO $name"
+}
+
+@skip("練習1を書いたら、この行を消す")
+test "練習1: 朝の挨拶" {
+    assert good_morning("blood") == "おはよう、blood！"
+    assert good_morning("泡") == "おはよう、泡！"
+}
+
+/// 練習2: `greet` を使って、`"hello, a / hello, b"` のように2人分をつなげる。
+priv fn greet_two(a: str, b: str) -> str {
+    "TODO $a $b"
+}
+
+@skip("練習2を書いたら、この行を消す")
+test "練習2: 2人に挨拶する" {
+    assert greet_two("a", "b") == "hello, a / hello, b"
+}

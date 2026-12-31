@@ -1,0 +1,46 @@
+namespace basics
+
+/// 練習1: いちばん大きい数を返す。空のときは0を返す。
+priv fn largest(xs: [u64]) -> u64 {
+    let best: u64 = 0
+    for x in xs {
+        if x > best {
+            best = x
+        }
+    }
+    best
+}
+
+test "練習1: 最大値" {
+    assert largest([3, 9, 4]) == 9
+    assert largest([]) == 0
+}
+
+/// 練習2: 3の倍数は "Fizz"、5の倍数は "Buzz"、両方なら "FizzBuzz"、ほかは数字を返す。
+priv fn fizzbuzz(n: u64) -> str {
+    if n % 15 == 0 {
+        "FizzBuzz"
+    } else if n % 3 == 0 {
+        "Fizz"
+    } else if n % 5 == 0 {
+        "Buzz"
+    } else {
+        "$n"
+    }
+}
+
+test "練習2: FizzBuzz" {
+    assert fizzbuzz(9) == "Fizz"
+    assert fizzbuzz(10) == "Buzz"
+    assert fizzbuzz(30) == "FizzBuzz"
+    assert fizzbuzz(7) == "7"
+}
+
+/// 練習3: 空白で区切った単語のうち、`min` バイト以上のものだけを返す。
+priv fn long_words(text: str, min: u64) -> Vec<str> {
+    [w.clone() for w in text.split(" ") if w.len() >= min]
+}
+
+test "練習3: 長い単語" {
+    assert long_words("a blood is fast", 4) == ["blood", "fast"]
+}
