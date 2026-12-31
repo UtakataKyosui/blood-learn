@@ -62,7 +62,7 @@ tools/blood-fmt.sh --diff .    # どう変わるかを見る（書きかえな�
 tools/blood-fmt.sh .           # 書きかえる
 ```
 
-初回だけ配布物を `.tools/` に落とし、SHA-256が合ったときだけ動かします。Mac（Apple Silicon）とLinuxで使えます。書きかえたあとは、上のコマンドで全部のレッスンを確かめてください。
+初回だけ配布物を `.tools/` に落とし、SHA-256が合ったときだけ動かします。Mac（Apple Silicon）とLinuxの配布物に対応していますが、動かして確かめたのはLinux（x86-64）だけです。書きかえたあとは、上のコマンドで全部のレッスンを確かめてください。
 
 ## Claude Codeと使う
 
