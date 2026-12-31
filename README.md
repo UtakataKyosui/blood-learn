@@ -33,6 +33,7 @@ TypeScript・Rustとの違いは [comparison/](comparison/) にまとめてい�
 | `answers/` | 練習の答え。レッスンの `exercise.blood` と置きかえても動きます |
 | `log/` | 学習記録 |
 | `comparison/` | TypeScript・Rustとの比較 |
+| `.claude/skills/blood/` | Claude Code用の公式Skill |
 
 ## よく使うコマンド
 
@@ -52,8 +53,14 @@ blood guide   # 手元で読める公式の早見表
 for d in lessons/*/; do (cd "$d" && blood check && blood test); done
 ```
 
+## Claude Codeと使う
+
+Bloodの公式Skillを `.claude/skills/blood/` に入れてあります。このフォルダーでClaude Codeを開くと、`.blood` のファイルを扱うときに自動で読まれます。`/blood` と打って呼び出すこともできます。
+
+版は教材と同じ v0.0.28 です。出どころと上げ方は [SOURCE.md](.claude/skills/blood/SOURCE.md) にあります。
+
 ## 新しい版に上げるとき
 
 各レッスンの `package.blood` に `toolchain: "0.0.28"` と書いてあります。別の版が入っていても、Bloodはこの版を使おうとし、手元になければダウンロードしてよいか聞きます。
 
-上げる手順は `blood guide upgrading` にあります。上げたら、上のコマンドで全部のレッスンを確かめてください。
+上げる手順は `blood guide upgrading` にあります。上げたら、上のコマンドで全部のレッスンを確かめてください。Skillも同じ版にそろえます。
