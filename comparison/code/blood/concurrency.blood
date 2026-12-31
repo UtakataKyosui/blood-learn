@@ -1,0 +1,56 @@
+namespace compare.concurrency
+
+priv fn fetch(name: str, ms: i64) -> str needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    std.tasks.sleep(std.time.millis(ms))?
+    name.clone()
+}
+
+/// 2つを並べて待つ。片方が失敗すると、もう片方は取り消される。
+pub fn both() -> str needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    let (seats, menu) = all { fetch("席", 40)?, fetch("メニュー", 20)? }
+    "$seats+$menu"
+}
+
+/// 先に終わったほうを使う。遅いほうは取り消され、止まるまで待つ。
+pub fn fastest() -> str needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    race { fetch("東京", 2000)?, fetch("大阪", 10)? }
+}
+
+/// 負けた側は取り消されるので、最後まで走るのは1つだけ。
+pub fn finished_count() -> u64 needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    let done: std.sync.Atomic<u64> = std.sync.Atomic.new(0)
+    let _ = race {
+        { let _ = fetch("東京", 2000)?; done.fetch_add(1, .SeqCst) },
+        { let _ = fetch("大阪", 10)?; done.fetch_add(1, .SeqCst) },
+    }
+    done.load(.SeqCst)
+}
+
+pub fn limited() -> str needs { std.tasks.Tasks } {
+    try {
+        with_timeout(std.time.millis(30)) { fetch("遅い", 2000)? }
+    } catch {
+        std.tasks.Timeout => "時間切れ"
+        std.tasks.Cancelled => "取り消し"
+    }
+}
+
+test "仮想時間: 結果" {
+    provide { std.tasks.Tasks.Deterministic } {
+        assert both()? == "席+メニュー"
+        assert fastest()? == "大阪"
+        assert limited() == "時間切れ"
+        assert finished_count()? == 1
+    }
+}
+
+test "OSスレッド: 遅いほうの2秒は待たない" {
+    provide { std.tasks.PoolTasks, std.sys.Clock.Live } {
+        let start = std.sys.Clock.now()
+        assert both()? == "席+メニュー"
+        assert fastest()? == "大阪"
+        assert limited() == "時間切れ"
+        assert finished_count()? == 1
+        assert std.sys.Clock.now() - start < 1_000_000_000
+    }
+}

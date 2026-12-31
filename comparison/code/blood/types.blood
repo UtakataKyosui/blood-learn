@@ -1,0 +1,46 @@
+namespace compare.types
+
+/// 予約の状態。状態ごとに持つデータが違う。
+@derive(Eq, Show)
+pub enum Status {
+    Open
+    Held { until: u64 }
+    Booked { name: str }
+}
+
+pub fn label(s: Status) -> str {
+    match s {
+        .Open => "空き"
+        .Held(until) => "仮押さえ(${until}まで)"
+        .Booked(name) => "予約済み: $name"
+    }
+}
+
+/// 1〜8人だけを表す型。範囲外の値は作れない。
+pub type Guests = u64 where self >= 1 && self <= 8
+
+pub fn tables(g: Guests) -> u64 { (g + 3) / 4 }
+
+pub fn parse_guests(n: u64) -> Option<Guests> { Guests.check(n) }
+
+test "状態ごとの表示" {
+    assert label(.Open) == "空き"
+    assert label(.Held(30)) == "仮押さえ(30まで)"
+    assert label(.Booked("Aoi")) == "予約済み: Aoi"
+}
+
+test "範囲外の人数は作れない" {
+    assert parse_guests(9) is .None
+    let .Some(g) = parse_guests(5) else { return }
+    assert tables(g) == 2
+}
+
+test "定数は検査なしで入る" {
+    let g: Guests = 8
+    assert tables(g) == 2
+}
+
+test "整数の変換は黙って切り詰める" {
+    let n: u64 = 300
+    assert n.to_u8() == 44
+}

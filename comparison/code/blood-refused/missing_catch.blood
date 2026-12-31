@@ -1,0 +1,15 @@
+// 期待: non_exhaustive_match
+namespace refused.missing_catch
+
+@derive(Copy)
+pub struct Empty {}
+@derive(Copy)
+pub struct TooBig {}
+
+pub fn check(n: u64) -> u64 fails { Empty, TooBig } {
+    if n == 0 { fail Empty {} }
+    if n > 8 { fail TooBig {} }
+    n
+}
+
+pub fn run(n: u64) -> u64 { check(n) catch { Empty {} => 1 } }

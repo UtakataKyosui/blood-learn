@@ -1,0 +1,6 @@
+// 期待: service_wiring
+namespace refused.missing_needs
+
+pub fn expired(until_ns: u64) -> bool {
+    std.sys.Clock.now() >= until_ns
+}

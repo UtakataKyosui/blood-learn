@@ -1,0 +1,11 @@
+// 期待: use_after_move
+namespace refused.use_after_move
+
+pub struct Booking { name: str, guests: u64 }
+
+pub fn archive(move b: Booking) -> u64 { b.guests }
+
+pub fn run(move b: Booking) -> u64 {
+    let n = archive(move b)
+    n + b.guests
+}

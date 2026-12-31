@@ -1,0 +1,56 @@
+namespace compare.ownership
+
+pub struct Booking { name: str, guests: u64 }
+
+pub fn add_guest(mut b: Booking) { b.guests += 1 }
+
+pub fn archive(move b: Booking) -> str { b.name }
+
+/// 長いほうを借りたまま返す。ライフタイムは書かない。
+pub fn longer(a: view str, b: view str) -> view str {
+    if a.len() >= b.len() { a } else { b }
+}
+
+/// add_guest は guests しか変えないので、name を借りたまま呼べる。
+pub fn name_len_after_add(mut b: Booking) -> u64 {
+    let name = b.name
+    add_guest(mut b)
+    name.len()
+}
+
+pub struct Names { vals: Vec<str> }
+
+/// 片方の分岐で借用を返し、もう片方で書き換える。
+pub fn Names.first_or_add(mut n: Names) -> view str {
+    if n.vals.get_view(0) is .Some(v) { return v }
+    n.vals.push("none")
+    n.vals[0]
+}
+
+test "借りる、書き換える、渡しきる" {
+    let b = Booking { name: "Aoi", guests: 2 }
+    add_guest(mut b)
+    assert b.guests == 3
+    let copy = b.name.clone()
+    assert archive(move b) == "Aoi"
+    assert copy == "Aoi"
+}
+
+test "関数をまたぐ借用" {
+    assert longer("Aoi", "Haruka") == "Haruka"
+    let b = Booking { name: "Aoi", guests: 2 }
+    assert name_len_after_add(mut b) == 3
+    assert b.guests == 3
+    let n = Names { vals: [] }
+    assert n.first_or_add() == "none"
+}
+
+test "let で受けた要素に代入しても元は変わらない" {
+    let rows: Vec<Booking> = [Booking { name: "Aoi", guests: 2 }]
+    let r = rows[0]
+    r.guests = 5
+    assert r.guests == 5
+    assert rows[0].guests == 2
+    rows[0].guests = 7
+    assert rows[0].guests == 7
+}

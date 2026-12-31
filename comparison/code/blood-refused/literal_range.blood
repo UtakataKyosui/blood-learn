@@ -1,0 +1,6 @@
+// 期待: contract_violation_static
+namespace refused.literal_range
+
+pub type Guests = u64 where self >= 1 && self <= 8
+
+pub fn too_many() -> Guests { 9 }

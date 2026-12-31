@@ -1,0 +1,8 @@
+// 期待: worker_violation
+namespace refused.fork_mut
+
+pub fn run() -> u64 needs { std.tasks.Tasks } {
+    let total: u64 = 0
+    let _ = all { { total += 1; 1u64 }, { total += 1; 2u64 } }
+    total
+}

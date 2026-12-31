@@ -1,0 +1,51 @@
+namespace compare.errors
+
+@derive(Eq, Show)
+pub struct BadNumber { text: str }
+
+@derive(Copy, Eq, Show)
+pub struct OutOfRange { n: u64 }
+
+pub fn parse_number(text: str) -> u64 fails { BadNumber } {
+    std.num.parse_u64(text) catch { _ => fail BadNumber { text: text.clone() } }
+}
+
+pub fn check_range(n: u64) -> u64 fails { OutOfRange } {
+    if n < 1 || n > 8 { fail OutOfRange { n } }
+    n
+}
+
+/// 失敗の種類は集合として並べる。包み直す型も変換も要らない。
+pub fn guests(text: str) -> u64 fails { BadNumber, OutOfRange } {
+    let n = parse_number(text)?
+    check_range(n)?
+}
+
+pub fn message(input: str) -> str {
+    try {
+        let n = guests(input)?
+        "${n}名"
+    } catch {
+        BadNumber { text } => "数字ではありません: $text"
+        OutOfRange { n } => "1〜8名で入力してください: $n"
+    }
+}
+
+pub fn guests_or_two(text: str) -> u64 { guests(text) ?? 2 }
+
+test "成功と2種類の失敗" {
+    assert message("4") == "4名"
+    assert message("abc") == "数字ではありません: abc"
+    assert message("12") == "1〜8名で入力してください: 12"
+}
+
+test "?? はどの失敗も既定値にする" {
+    assert guests_or_two("abc") == 2
+    assert guests_or_two("12") == 2
+    assert guests_or_two("5") == 5
+}
+
+test "try だけなら Result になる" {
+    let r = try check_range(9)
+    assert r == .Err(OutOfRange { n: 9 })
+}

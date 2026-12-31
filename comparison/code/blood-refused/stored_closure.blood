@@ -1,0 +1,8 @@
+// 期待: unsupported closure
+namespace refused.stored_closure
+
+pub struct Rule { check: fn(u64) -> bool }
+
+pub fn at_most(max: u64) -> Rule {
+    Rule { check: { n => n <= max } }
+}

@@ -1,0 +1,12 @@
+// 期待: unhandled_failure
+namespace refused.undeclared_failure
+
+@derive(Copy)
+pub struct OutOfRange { n: u64 }
+
+pub fn check_range(n: u64) -> u64 fails { OutOfRange } {
+    if n > 8 { fail OutOfRange { n } }
+    n
+}
+
+pub fn guests(n: u64) -> u64 { check_range(n)? }

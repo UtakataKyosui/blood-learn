@@ -1,0 +1,15 @@
+// 期待: non_exhaustive_match
+namespace refused.missing_arm
+
+pub enum Status {
+    Open
+    Held { until: u64 }
+    Booked { name: str }
+}
+
+pub fn label(s: Status) -> str {
+    match s {
+        .Open => "空き"
+        .Held(until) => "仮押さえ(${until}まで)"
+    }
+}

@@ -1,0 +1,8 @@
+// 期待: live_view
+namespace refused.push_while_viewed
+
+pub fn run(mut names: Vec<str>) -> u64 {
+    let first = names[0]
+    names.push("Haruka")
+    first.len()
+}

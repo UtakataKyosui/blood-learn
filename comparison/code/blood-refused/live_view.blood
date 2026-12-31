@@ -1,0 +1,13 @@
+// 期待: live_view
+namespace refused.live_view
+
+pub struct Booking { name: str, guests: u64 }
+
+/// 型は ownership.blood の add_guest と同じ。本体が name を変える。
+pub fn rename(mut b: Booking) { b.name = "x" }
+
+pub fn run(mut b: Booking) -> u64 {
+    let name = b.name
+    rename(mut b)
+    name.len()
+}

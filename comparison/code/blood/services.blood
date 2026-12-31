@@ -1,0 +1,38 @@
+namespace compare.services
+
+/// 仮押さえが切れているか。時計を使うことが型に出る。
+pub fn expired(until_ns: u64) -> bool needs { std.sys.Clock } {
+    std.sys.Clock.now() >= until_ns
+}
+
+pub service Mailer {
+    fn send(to: str, body: str) -> bool;
+}
+
+pub layer Mailer.Accept: Mailer {
+    fn send(to: str, body: str) -> bool { !to.is_empty() && !body.is_empty() }
+}
+
+pub layer Mailer.Down: Mailer {
+    fn send(to: str, body: str) -> bool { false }
+}
+
+/// 呼び出し先が要るサービスは、呼び出し元にも並ぶ。
+pub fn remind(to: str, until_ns: u64) -> str needs { std.sys.Clock, Mailer } {
+    if expired(until_ns) { return "期限切れ" }
+    if Mailer.send(to, "まもなく期限です") { "送信" } else { "失敗" }
+}
+
+test "時計を進めて期限切れを確かめる" {
+    provide { std.sys.Clock.Test, Mailer.Accept } {
+        assert remind("aoi@example.com", 1_000_000_000) == "送信"
+        std.sys.Clock.Test.advance(std.time.seconds(2))
+        assert remind("aoi@example.com", 1_000_000_000) == "期限切れ"
+    }
+}
+
+test "メールが落ちている場合" {
+    provide { std.sys.Clock.Fixed, Mailer.Down } {
+        assert remind("aoi@example.com", 1) == "失敗"
+    }
+}
