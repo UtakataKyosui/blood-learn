@@ -1,0 +1,15 @@
+namespace memo_cloudflare
+
+test "ページ、Wasm、見た目、ヘッダーがそろう" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("app.css", "body{}")?
+        std.sys.Fs.make_dir_all("target")?
+        std.sys.write_text("target/memo.wasm", "wasm")?
+        let _ = build("out")?
+        let page = std.sys.Fs.read_text("out/index.html")?
+        for part in ["lang=\"ja\"", "<h1>メモ帳</h1>", "/assets/memo.", "/assets/app.", "<script"] {
+            assert page.contains(part)
+        }
+        assert std.sys.Fs.read_text("out/_headers")?.contains("wasm-unsafe-eval")
+    }
+}

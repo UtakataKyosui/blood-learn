@@ -1,0 +1,108 @@
+/// ブラウザーを使わずに確かめる。LocalStorageの役はテストがする。
+/// TestApp は storage_get や storage_set を動かさないので、返事をメッセージで送る。
+namespace memo_cloudflare
+
+priv struct Page {
+    pub t: web.TestApp<State, Msg>
+    /// LocalStorageに入っているもの。
+    pub saved: Option<str>
+    /// false なら、書いても残らない。
+    pub writable: bool
+}
+
+priv fn open(saved: Option<str>) -> Page fails { NotFound } {
+    let p = Page { t: web.TestApp.new(app(), ())?, saved: saved.clone(), writable: true }
+    p.answer()
+    p
+}
+
+/// 待っている返事がなくなるまで、ブラウザーの代わりに答える。
+priv fn Page.answer(mut p: Page) {
+    loop {
+        match p.t.state().waiting {
+            .Nothing => return,
+            .Check(want) => if p.writable { p.saved = .Some(want.json.clone()) },
+            _ => (),
+        }
+        p.t.send(.Stored(p.saved.clone()))
+    }
+}
+
+priv fn Page.add(mut p: Page, text: str) {
+    assert p.t.input("add/draft", text)
+    assert p.t.submit("add", [])
+    p.answer()
+}
+
+priv fn Page.shows(p: Page, text: str) -> bool { p.t.render_html().contains(text) }
+
+test "足したメモは、開き直しても残る" {
+    let p = open(.None)?
+    assert p.shows("0件のうち0件")
+    p.add("牛乳を買う")
+    p.add("Bloodの所有権を復習")
+    assert p.t.state().draft.is_empty()
+
+    let again = open(p.saved)?
+    assert again.shows("2件のうち2件")
+    assert again.shows("牛乳を買う")
+}
+
+test "検索すると、合うメモだけが残る" {
+    let p = open(.None)?
+    p.add("牛乳を買う")
+    p.add("Bloodの所有権を復習")
+    assert p.t.input("query", "blood")
+    assert p.shows("2件のうち1件")
+    assert !p.shows("牛乳を買う")
+}
+
+test "空のメモは断り、何も書かない" {
+    let p = open(.None)?
+    p.add("  ")
+    assert p.shows("空のメモは追加できません")
+    assert p.saved is .None
+    p.add("牛乳を買う")
+    assert !p.shows("空のメモは追加できません")
+}
+
+test "書けなかったら、足したことにしない" {
+    let p = open(.None)?
+    p.writable = false
+    p.add("牛乳を買う")
+    assert p.shows("保存できませんでした")
+    assert p.shows("0件のうち0件")
+    assert p.t.state().draft == "牛乳を買う"
+}
+
+test "壊れたデータには上書きせず、消すかどうかを聞く" {
+    let p = open(.Some("{\"memos\":["))?
+    assert p.shows("読めませんでした")
+    assert !p.t.submit("add", [])
+    assert p.saved == .Some("{\"memos\":[")
+
+    assert p.t.click("start_over")
+    p.saved = .None
+    p.add("牛乳を買う")
+    assert p.shows("1件のうち1件")
+}
+
+test "別のタブが足したメモを消さない" {
+    let here = open(.None)?
+    let other = open(.None)?
+    other.add("別のタブのメモ")
+    here.saved = other.saved.clone()
+    here.add("このタブのメモ")
+    assert here.shows("2件のうち2件")
+    assert here.shows("別のタブのメモ")
+}
+
+test "保存を待つ間に打った文字は消さない" {
+    let p = open(.None)?
+    assert p.t.input("add/draft", "牛乳を買う")
+    assert p.t.submit("add", [])
+    assert p.t.input("add/draft", "次のメモ")
+    p.answer()
+    assert p.t.state().draft == "次のメモ"
+    assert p.shows("1件のうち1件")
+}

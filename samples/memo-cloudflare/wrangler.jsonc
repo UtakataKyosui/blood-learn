@@ -1,0 +1,8 @@
+{
+  // 公開したときのアドレスに入る名前。好きに変えてよい。
+  "name": "blood-memo",
+  // Cloudflareのどの時点の動きに合わせるか。
+  "compatibility_date": "2026-12-18",
+  // サーバーのコード（main）はない。できたファイルを配るだけ。
+  "assets": { "directory": "./target/site" }
+}
