@@ -1,0 +1,21 @@
+namespace sanso.web
+
+test "番号だけで、始めて、進めて、描ける" {
+    let game = new_game(5)
+    let frame: Vec<u8> = Vec.filled(sanso.FRAME_BYTES, 0)
+    assert phase(game) == 0
+    tick(game, 4)
+    assert phase(game) == 1
+    tick(game, 1)
+    draw(game, mut frame)
+    assert frame[3] == 255
+    assert score(game) == 0 && best(game) == 0
+}
+
+test "知らない番号では何も起きない" {
+    let frame: Vec<u8> = Vec.filled(sanso.FRAME_BYTES, 0)
+    tick(12345, 4)
+    draw(12345, mut frame)
+    assert frame[3] == 0
+    assert phase(12345) == 0
+}

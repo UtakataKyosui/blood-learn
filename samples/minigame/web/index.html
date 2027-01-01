@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>さんそ便</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.7 system-ui, sans-serif; color: #f6e9ea; background: #1c0a10 }
+  body { margin: 0; min-height: 100svh; display: grid; place-content: center; padding: 16px; box-sizing: border-box }
+  main { width: min(100vw - 32px, 800px) }
+  h1 { margin: 0; font-size: 24px }
+  #status { margin: 0 0 12px; color: #ffc9c2; min-height: 1.7em }
+  canvas { display: block; width: 100%; image-rendering: pixelated; border-radius: 8px; touch-action: none; cursor: pointer }
+  canvas:focus-visible { outline: 3px solid #8fe3f5; outline-offset: 3px }
+  ul { margin: 12px 0 0; padding-left: 1.2em; font-size: 14px; color: #dcc3c6 }
+</style>
+<main>
+  <h1>さんそ便</h1>
+  <p id="status" role="status">読み込み中…</p>
+  <canvas id="screen" width="160" height="100" tabindex="0" role="img" aria-label="さんそ便のゲーム画面"></canvas>
+  <ul>
+    <li>水色の酸素を3つまで積んで、壁ぎわの緑の細胞に触れると届きます。</li>
+    <li>まとめて届けるほど高得点ですが、積むほど動きが重くなります。</li>
+    <li>紫のかたまりに当たると、ハートと荷物を失います。</li>
+    <li>上下キーで動き、スペースキーで始めます。画面の上半分か下半分を押しても動きます。</li>
+  </ul>
+</main>
+<script type="module" src="main.js"></script>
+</html>

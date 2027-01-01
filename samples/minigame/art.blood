@@ -1,0 +1,139 @@
+/// ドット絵。1文字が1ドットで、`.` は透明。文字と色の対応は `ink` にある。
+namespace sanso.art
+
+pub const PLAYER: [str; 11] = [
+    "...rrrrr...",
+    "..rppprrr..",
+    ".rpprrrrrr.",
+    "rpprrrrrrrr",
+    "rprrwkrrwkr",
+    "rrrrwkrrwkr",
+    "rrrrrrrrrrr",
+    "rrrrdrrrdrr",
+    ".rrrrdddrr.",
+    "..rrrrrrr..",
+    "...ddddd...",
+]
+
+pub const PLAYER_BLINK: [str; 11] = [
+    "...rrrrr...",
+    "..rppprrr..",
+    ".rpprrrrrr.",
+    "rpprrrrrrrr",
+    "rprrrrrrrrr",
+    "rrrrkkrrkkr",
+    "rrrrrrrrrrr",
+    "rrrrdrrrdrr",
+    ".rrrrdddrr.",
+    "..rrrrrrr..",
+    "...ddddd...",
+]
+
+pub const BUBBLE: [str; 7] = [
+    "..ccc..",
+    ".cwwcc.",
+    "cwwcccb",
+    "cwccccb",
+    "cccccbb",
+    ".cccbb.",
+    "..bbb..",
+]
+
+pub const CLOT: [str; 9] = [
+    "v...v...v",
+    ".v.vvv.v.",
+    "..vuuuv..",
+    ".vukukuv.",
+    "vvuuuuuvv",
+    ".vukkkuv.",
+    "..vuuuv..",
+    ".v.vvv.v.",
+    "v...v...v",
+]
+
+/// おなかをすかせた細胞。口をあけている。
+pub const HUNGRY: [str; 11] = [
+    "...ggggggggg...",
+    "..ggggggggggg..",
+    ".gggkkgggkkggg.",
+    "ggggkkgggkkgggg",
+    "ggggggggggggggg",
+    "gggggkkkkkggggg",
+    "ggggkkmmmkkgggg",
+    "ggggkkmmmkkgggg",
+    "gggggkkkkkggggg",
+    ".ggggggggggggg.",
+    "...ggggggggg...",
+]
+
+/// 酸素をもらった細胞。
+pub const FED: [str; 11] = [
+    "...yyyyyyyyy...",
+    "..yyyyyyyyyyy..",
+    ".yyykyyyyykyyy.",
+    "yyykykyyykykyyy",
+    "yyyyyyyyyyyyyyy",
+    "yymyyyyyyyyymyy",
+    "yyyykyyyyykyyyy",
+    "yyyyykkkkkyyyyy",
+    "yyyyyyyyyyyyyyy",
+    ".yyyyyyyyyyyyy.",
+    "...yyyyyyyyy...",
+]
+
+pub const HEART: [str; 6] = [
+    ".rr.rr.",
+    "rprrrrr",
+    "rrrrrrr",
+    ".rrrrr.",
+    "..rrr..",
+    "...r...",
+]
+
+/// 「はじめる」の三角。
+pub const START: [str; 11] = [
+    "ww.......",
+    "wwww.....",
+    "wwwwww...",
+    "wwwwwww..",
+    "wwwwwwww.",
+    "wwwwwwwww",
+    "wwwwwwww.",
+    "wwwwwww..",
+    "wwwwww...",
+    "wwww.....",
+    "ww.......",
+]
+
+/// 0から9までの数字。横3、縦5ドットを1行につないである。
+pub const DIGITS: [str; 10] = [
+    "wwww.ww.ww.wwww",
+    ".w.ww..w..w.www",
+    "www..wwwww..www",
+    "www..w.ww..wwww",
+    "w.ww.wwww..w..w",
+    "wwww..www..wwww",
+    "wwww..wwww.wwww",
+    "www..w..w.w..w.",
+    "wwww.wwwww.wwww",
+    "wwww.wwww..wwww",
+]
+
+/// 色は 0xRRGGBB。知らない文字は透明にする。
+pub fn ink(c: u8) -> Option<u32> {
+    match c {
+        'r' => .Some(0xe8463c),
+        'p' => .Some(0xff9a8a),
+        'd' => .Some(0x9c1f24),
+        'w' => .Some(0xffffff),
+        'k' => .Some(0x2a0c14),
+        'c' => .Some(0x8fe3f5),
+        'b' => .Some(0x3fa4cf),
+        'v' => .Some(0x6b4a9c),
+        'u' => .Some(0xb79be0),
+        'g' => .Some(0x8a9a6b),
+        'm' => .Some(0xd96a6a),
+        'y' => .Some(0xf2d268),
+        _ => .None,
+    }
+}

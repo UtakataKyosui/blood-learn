@@ -25,6 +25,8 @@
 
 TypeScript・Rustとの違いは [comparison/](comparison/) にまとめています。
 
+Bloodで書いたミニゲーム [さんそ便](samples/minigame/README.md) は、Wasmにしてブラウザーで遊べます。
+
 Bloodで作られたソフトの一覧は [ecosystem/](ecosystem/) にあります。
 
 ## フォルダー
