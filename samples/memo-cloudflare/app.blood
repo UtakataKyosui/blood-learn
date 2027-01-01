@@ -1,0 +1,163 @@
+/// ブラウザーで動く側。追加も検索も保存も、全部ここで終わる。サーバーには何も送らない。
+namespace memo_cloudflare
+
+/// LocalStorageの中での名前。
+pub const KEY: str = "memo.book"
+
+pub struct State {
+    pub shelf: Shelf
+    pub waiting: Waiting
+    pub notice: Notice
+    pub draft: str
+    pub query: str
+}
+
+/// 手元のメモ帳。
+pub enum Shelf {
+    Loading
+    Ready(memo.Book)
+    /// 保存されている文字を、メモ帳として読めなかった。
+    Broken
+}
+
+/// LocalStorageに聞いて、返事を待っていること。
+pub enum Waiting {
+    Nothing
+    /// 最初の読み込み。
+    Load
+    /// このメモを足す前に、いま保存されているものを読み直している。
+    Latest(str)
+    /// 書いたあと、本当に残ったかを読み直している。
+    Check(Written)
+}
+
+pub struct Written { pub json: str, pub book: memo.Book, pub text: str }
+
+@derive(Copy, Eq)
+pub enum Notice { Nothing, Empty, NotSaved }
+
+pub enum Msg {
+    Draft(str)
+    Query(str)
+    Add
+    Stored(Option<str>)
+    StartOver
+}
+
+pub fn init(move _p: ()) -> State {
+    State { shelf: .Loading, waiting: .Nothing, notice: .Nothing, draft: "", query: "" }
+}
+
+/// ページが動き始めたら、LocalStorageを読む。
+pub fn on_mount(mut s: State, _env: web.Env, mut c: web.Cmds<Msg>) {
+    ask(mut s, .Load, mut c)
+}
+
+/// LocalStorageの返事を、画面で起きたことに変える。
+pub fn listen(_s: State, mut sub: web.Subs<Msg>) {
+    sub.storage(KEY) { move text => .Stored(move text) }
+}
+
+pub fn on(mut s: State, move msg: Msg, mut c: web.Cmds<Msg>) {
+    match move msg {
+        .Draft(text) => s.draft = move text,
+        .Query(text) => s.query = move text,
+        // 別のタブが足したメモを消さないように、足す前に読み直す。
+        .Add => if s.waiting is .Nothing {
+            s.notice = .Nothing
+            let text = s.draft.clone()
+            ask(mut s, .Latest(text), mut c)
+        },
+        .Stored(text) => stored(mut s, move text, mut c),
+        .StartOver => {
+            c.storage_remove(KEY)
+            s.shelf = .Ready(memo.Book.new())
+        },
+    }
+}
+
+priv fn ask(mut s: State, move why: Waiting, mut c: web.Cmds<Msg>) {
+    s.waiting = move why
+    c.storage_get(KEY)
+}
+
+/// 返事の意味は、何を待っていたかで決まる。
+priv fn stored(mut s: State, move text: Option<str>, mut c: web.Cmds<Msg>) {
+    match std.mem.replace(mut s.waiting, .Nothing) {
+        .Nothing => (),
+        .Load => s.shelf = read(text),
+        .Latest(new) => match read(text) {
+            .Ready(book) => save(mut s, move book, new, mut c),
+            other => s.shelf = move other,
+        },
+        .Check(want) => if text == .Some(want.json) {
+            s.shelf = .Ready(want.book)
+            // 待つ間に次のメモを打ち始めていたら、それは残す。
+            if s.draft == want.text { s.draft = "" }
+        } else {
+            s.notice = .NotSaved
+        },
+    }
+}
+
+/// 何もなければ、空のメモ帳から始める。
+priv fn read(text: Option<str>) -> Shelf {
+    let .Some(json) = text else { return .Ready(memo.Book.new()) }
+    .Ready(memo.Book.from_json(json) catch { std.json.Bad { .. } => return .Broken })
+}
+
+/// storage_set は、書けなくても何も言わない。だから書いたあとに読み直して確かめる。
+priv fn save(mut s: State, move book: memo.Book, text: str, mut c: web.Cmds<Msg>) {
+    let _ = book.add(text) catch {
+        memo.EmptyMemo {} => {
+            s.shelf = .Ready(move book)
+            s.notice = .Empty
+            return
+        }
+    }
+    let json = book.to_json()
+    c.storage_set(KEY, json)
+    ask(mut s, .Check(Written { json, book: move book, text: text.clone() }), mut c)
+}
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    match s.shelf {
+        .Loading => v.p { v => v.text("読み込み中です") },
+        .Broken => broken(mut v),
+        .Ready(book) => ready(s, book, mut v),
+    }
+}
+
+priv fn ready(s: State, book: memo.Book, mut v: web.View<Msg>) {
+    v.form("add", "", { move _ => .Add }) { v =>
+        v.field("draft", "新しいメモ", s.draft, placeholder: "新しいメモ") { move t => .Draft(move t) }
+        v.submit("追加")
+    }
+    match s.notice {
+        .Nothing => (),
+        .Empty => v.p { v => v.text("空のメモは追加できません") },
+        .NotSaved => v.p { v => v.text("このブラウザーに保存できませんでした。メモは追加されていません") },
+    }
+    v.field("query", "検索", s.query, placeholder: "検索") { move t => .Query(move t) }
+
+    let found = book.search(s.query)
+    v.p { v => v.text("${book.list().len()}件のうち${found.len()}件") }
+    v.ul { v =>
+        v.each(found[..], { m => "${m.id}" }) { m, v => v.li { v => v.text(m.text) } }
+    }
+}
+
+/// 読めないデータの上に書くと、もう戻せない。捨てるかどうかは、使う人が決める。
+priv fn broken(mut v: web.View<Msg>) {
+    v.p { v => v.text("保存されているメモを読めませんでした。データはまだ消していません") }
+    v.button("start_over", "データを消して、空から始める", .StartOver)
+}
+
+pub fn app() -> web.App<State, Msg> {
+    web.App.from("memo", init, draw, on).on_mount(on_mount).listen(listen)
+}
+
+@export("bw_call")
+pub fn bw_call(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.host.dispatch_prod(app(), op, h, arg, input, mut out)
+}
