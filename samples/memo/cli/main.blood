@@ -1,0 +1,74 @@
+/// `memo add`、`memo list`、`memo search` の3つを持つコマンド。
+/// メモの扱いは `memo` パッケージに任せ、ここでは引数、ファイル、画面だけを受け持つ。
+namespace memo_cli
+
+/// メモを足して、一覧を出して、言葉で探す。
+@derive(Eq, Show, cli.Command)
+@cli.Command(name: "memo", after_help: "保存先は memos.json です。環境変数 MEMO_FILE で変えられます。\n")
+pub enum Command {
+    @cli.Command(help: "メモを足す")
+    Add {
+        @cli.Command(positional: true, help: "メモの文")
+        text: str,
+    },
+    @cli.Command(help: "全部のメモを出す")
+    List,
+    @cli.Command(help: "言葉を全部ふくむメモを出す")
+    Search {
+        @cli.Command(positional: true, help: "探す言葉")
+        words: Vec<str>,
+    },
+}
+
+/// 保存先。`MEMO_FILE` がなければ、今いるフォルダーの `memos.json`。
+pub fn memo_file() -> str needs { std.sys.Env } {
+    std.sys.Env.var("MEMO_FILE") ?? "memos.json"
+}
+
+/// 保存したメモ帳を読む。ファイルがまだなければ、空のメモ帳から始める。
+pub fn load(path: str) -> memo.Book needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    if !std.sys.Fs.exists(path)? { return memo.Book.new() }
+    memo.Book.from_json(std.sys.Fs.read_text(path)?)?
+}
+
+priv fn print(memos: [memo.Memo]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for m in memos {
+        std.sys.Stdio.write_out("${m.id}: ${m.text}\n")?
+    }
+}
+
+/// 読み取ったコマンドを1つ実行する。
+pub fn run(c: Command, path: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad, memo.EmptyMemo } {
+    let book = load(path)?
+    match c {
+        .Add(text) => {
+            let id = book.add(text)?
+            std.sys.write_text(path, book.to_json())?
+            std.sys.Stdio.write_out("$id番に足しました\n")?
+        },
+        .List => print(book.list())?,
+        .Search(words) => print(book.search(std.text.join(words, " ")))?,
+    }
+}
+
+/// 引数を読んで実行し、終了コードを返す。中身を `main` と分けてあるのは、テストから呼ぶため。
+pub fn start() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let path = memo_file()
+    try {
+        run(cli.parse<Command>(std.os.args())?, path)?
+        0
+    } catch {
+        memo.EmptyMemo {} => complain("空のメモは足せません"),
+        std.sys.IoError { path, .. } => complain("読み書きできません: $path"),
+        std.Malformed { .. } | std.json.Bad { .. } => complain("メモの形式が読めません: $path"),
+        u => cli.report(u),
+    }
+}
+
+/// わけを伝えて、失敗の終了コードを返す。
+priv fn complain(why: str) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("memo: $why")
+    1
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } { start() }

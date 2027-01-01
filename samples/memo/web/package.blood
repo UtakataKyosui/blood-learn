@@ -1,0 +1,6 @@
+Package {
+    name: "memo-web"
+    deps: [Dep { name: "memo", caps: [] }]
+    caps: []
+    ffi: Ffi { symbols: ["memo_search"] }
+}

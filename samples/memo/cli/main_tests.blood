@@ -1,0 +1,53 @@
+namespace memo_cli
+
+const PATH: str = "memos.json"
+
+/// 引数を渡して動かし、終了コードを返す。ファイルと画面はメモリの中だけにある。
+priv fn call(args: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Env.TestControl, std.sys.Fs, std.sys.Stdio } {
+    std.sys.Env.Test.clear_args()
+    for a in args { std.sys.Env.Test.push_arg(a) }
+    start()
+}
+
+test "足したメモが、次に動かしたときも残っている" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        assert call(["add", "牛乳を買う"]) == 0
+        assert call(["add", "Bloodを復習"]) == 0
+        assert call(["list"]) == 0
+        assert call(["search", "blood"]) == 0
+        assert std.sys.Stdio.Capture.stdout_text()?
+            == "1番に足しました\n2番に足しました\n1: 牛乳を買う\n2: Bloodを復習\n2: Bloodを復習\n"
+    }
+}
+
+test "保存先を環境変数で変える" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.set("MEMO_FILE", "other.json")
+        assert call(["add", "a"]) == 0
+        assert std.sys.Fs.exists("other.json")?
+        assert !std.sys.Fs.exists(PATH)?
+    }
+}
+
+test "空のメモは断り、ファイルを作らない" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        assert call(["add", "  "]) == 1
+        assert std.sys.Stdio.Capture.stderr_text()? == "memo: 空のメモは足せません\n"
+        assert !std.sys.Fs.exists(PATH)?
+    }
+}
+
+test "こわれたファイルは上書きしない" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.write_text(PATH, "こわれている")?
+        assert call(["add", "a"]) == 1
+        assert std.sys.Stdio.Capture.stderr_text()? == "memo: メモの形式が読めません: memos.json\n"
+        assert std.sys.Fs.read_text(PATH)? == "こわれている"
+    }
+}
+
+test "知らないコマンドは使い方を出して止まる" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        assert call(["delete"]) == 2
+    }
+}
