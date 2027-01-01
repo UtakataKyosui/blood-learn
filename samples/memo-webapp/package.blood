@@ -12,7 +12,7 @@ Package {
             name: "memo"
             source: .Git {
                 url: "https://github.com/UtakataKyosui/blood-learn.git"
-                rev: "c4a6055bf040b8f13e246fdfb2917052edcaf8ff"
+                rev: "7dfef3b529a984db878e81732ea87f1dce86ce2b"
                 path: "samples/memo/core"
             }
         }

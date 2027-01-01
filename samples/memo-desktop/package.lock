@@ -28,7 +28,7 @@ Lock {
       name: "memo"
       url: "https://github.com/UtakataKyosui/blood-learn.git"
       version: "0.1.0"
-      commit: "c4a6055bf040b8f13e246fdfb2917052edcaf8ff"
+      commit: "7dfef3b529a984db878e81732ea87f1dce86ce2b"
       hash: "blake3:fa44793976954d4f20048608206b9af53a8f4c6eb3a1460343dd425a0317e08a"
       path: "samples/memo/core"
     }
