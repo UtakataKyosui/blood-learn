@@ -1,0 +1,125 @@
+namespace sanso
+
+/// 遊んでいる途中の状態。赤血球の目の前に `kind` を1つ置く。
+priv fn facing(kind: Kind) -> World {
+    World { phase: .Playing, random: 1, items: [Item { kind, x: PLAYER_X, y: START_Y }] }
+}
+
+test "スタートを押すまで始まらない" {
+    let w = World.new(7)
+    w.tick(Keys { up: true })
+    assert w.phase == .Ready
+    assert w.y == START_Y
+    w.tick(Keys { start: true })
+    assert w.phase == .Playing
+}
+
+test "酸素に触れると1つ積み、酸素は消える" {
+    let w = facing(.Bubble)
+    w.tick(Keys {})
+    assert w.cargo == 1
+    assert w.items.is_empty()
+}
+
+test "酸素は3つまでしか積めない" {
+    let w = World { cargo: MAX_CARGO, ..facing(.Bubble) }
+    w.tick(Keys {})
+    assert w.cargo == MAX_CARGO
+    assert w.items.len() == 1
+}
+
+test "積むほど重くなる" {
+    let light = World.new(1)
+    let heavy = World { cargo: MAX_CARGO, ..World.new(1) }
+    assert light.agility() == 24
+    assert heavy.agility() == 15
+}
+
+test "まとめて届けるほど点が高い" {
+    assert delivery(1) == 1
+    assert delivery(2) == 4
+    assert delivery(3) == 9
+    let w = World { cargo: 3, ..facing(.Hungry) }
+    w.tick(Keys {})
+    assert w.score == 9
+    assert w.cargo == 0
+    assert w.items[0].kind == .Fed
+}
+
+test "手ぶらでは届けられず、届けた相手には2度届かない" {
+    let empty = facing(.Hungry)
+    empty.tick(Keys {})
+    assert empty.score == 0
+    assert empty.items[0].kind == .Hungry
+    let fed = World { cargo: 2, ..facing(.Fed) }
+    fed.tick(Keys {})
+    assert fed.score == 0
+    assert fed.cargo == 2
+}
+
+test "血のかたまりに当たるとハートと荷物を失い、しばらくは当たらない" {
+    let w = World { cargo: 2, ..facing(.Clot) }
+    w.tick(Keys {})
+    assert w.hearts == 2
+    assert w.cargo == 0
+    assert w.safe == SAFE_TICKS
+    w.items.push(Item { kind: .Clot, x: PLAYER_X, y: START_Y })
+    w.tick(Keys {})
+    assert w.hearts == 2
+}
+
+test "ハートがなくなると終わり、最高点を残して遊び直せる" {
+    let w = World { hearts: 1, score: 12, best: 5, ..facing(.Clot) }
+    w.tick(Keys {})
+    assert w.phase == .Over
+    assert w.best == 12
+    w.tick(Keys { start: true })
+    assert w.phase == .Over
+    for _ in 0..SAFE_TICKS { w.tick(Keys { start: true }) }
+    assert w.phase == .Playing
+    assert w.score == 0
+    assert w.hearts == MAX_HEARTS
+    assert w.best == 12
+}
+
+test "画面の外へ流れたものは片づける" {
+    let w = facing(.Bubble)
+    w.items = [Item { kind: .Bubble, x: -12 * DOT, y: START_Y }]
+    w.tick(Keys {})
+    assert w.items.is_empty()
+}
+
+test "5回に1回は必ず届け先が来る" {
+    let w = World.new(3)
+    for _ in 0..50 { w.spawn() }
+    for i in 0..w.items.len() {
+        assert (w.items[i].kind == .Hungry) == (i % 5 == 4)
+    }
+}
+
+/// でたらめに操作しても、血管から出たり、数がおかしくなったり、止まったりしない。
+test "どんな操作をしても決まりを守る" (seed: u64, mut random: std.Tape) {
+    let w = World.new(seed.to_u32() + 1)
+    w.tick(Keys { start: true })
+    for _ in 0..40 {
+        let keys = Keys { up: random.bool(), down: random.bool(), start: random.bool() }
+        for _ in 0..25 { w.tick(keys) }
+        assert w.y >= TOP && w.y <= BOTTOM
+        assert w.cargo <= MAX_CARGO
+        assert w.hearts <= MAX_HEARTS
+        assert w.items.len() <= 8
+    }
+}
+
+/// 同じ種と同じ操作なら、同じ結果になる。
+test "やり直しても同じゲームになる" (seed: u64) {
+    let a = World.new(seed.to_u32() + 1)
+    let b = World.new(seed.to_u32() + 1)
+    for i in 0..900 {
+        let keys = Keys { up: i % 90 < 30, down: i % 90 > 60, start: i == 0 }
+        a.tick(keys)
+        b.tick(keys)
+    }
+    assert a.items == b.items
+    assert a.score == b.score && a.hearts == b.hearts && a.y == b.y
+}

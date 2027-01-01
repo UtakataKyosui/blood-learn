@@ -1,0 +1,51 @@
+namespace memo
+
+/// テストで何度も使うメモ帳。
+priv fn sample() -> Book fails { EmptyMemo } {
+    let b = Book.new()
+    b.add("牛乳を買う")?
+    b.add("Bloodの所有権を復習")?
+    b.add("bloodでWasmを作る")?
+    b
+}
+
+priv fn ids(memos: Vec<Memo>) -> Vec<u64> { [m.id for m in memos] }
+
+test "足した順に番号が付く" {
+    let b = sample()?
+    assert b.list().len() == 3
+    assert b.list()[0] == Memo { id: 1, text: "牛乳を買う" }
+    assert b.add("  前後に空白  ")? == 4
+    assert b.list()[3].text == "前後に空白"
+}
+
+test "空のメモは足せない" {
+    let b = Book.new()
+    assert (try b.add("  \n ")).err() == .Some(EmptyMemo {})
+    assert b.list().is_empty()
+}
+
+test "大文字と小文字を区別せずに探す" {
+    assert ids(sample()?.search("BLOOD")) == [2, 3]
+}
+
+test "言葉を並べると、全部ふくむものだけ残る" {
+    let b = sample()?
+    assert ids(b.search("blood wasm")) == [3]
+    assert ids(b.search("blood　所有権")) == [2]
+    assert b.search("blood 牛乳").is_empty()
+}
+
+test "言葉がなければ全部返す" {
+    assert sample()?.search(" ").len() == 3
+}
+
+test "JSONにして戻しても同じ" {
+    let b = sample()?
+    b.add("引用符\"と改行\nと絵文字🩸")?
+    assert Book.from_json(b.to_json())? == b
+}
+
+test "JSONでなければ失敗する" {
+    assert (try Book.from_json("{\"memos\":[")).is_err()
+}

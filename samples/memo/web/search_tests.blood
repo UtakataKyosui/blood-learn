@@ -1,0 +1,20 @@
+namespace memo_web
+
+const BOOK: str = "{\"memos\":[{\"id\":1,\"text\":\"牛乳\"},{\"id\":2,\"text\":\"Blood\"},{\"id\":3,\"text\":\"blood wasm\"}]}"
+
+test "当てはまった番号と件数を返す" {
+    let out: Vec<u64> = Vec.filled(3, 0)
+    assert search(std.bytes.of_str(BOOK), std.bytes.of_str("BLOOD"), mut out) == 2
+    assert out == [2, 3, 0]
+}
+
+test "書く場所が足りなくても、件数は全部数える" {
+    let out: Vec<u64> = Vec.filled(1, 0)
+    assert search(std.bytes.of_str(BOOK), std.bytes.of_str("blood"), mut out) == 2
+    assert out == [2]
+}
+
+test "読めないJSONは -1" {
+    let out: Vec<u64> = []
+    assert search(std.bytes.of_str("{"), std.bytes.of_str(""), mut out) == -1
+}

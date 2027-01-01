@@ -1,0 +1,6 @@
+Package {
+    name: "sanso"
+    entry: "sanso"
+    toolchain: "0.0.28"
+    ffi: Ffi { symbols: ["new_game", "tick", "draw", "phase", "score", "best"] }
+}

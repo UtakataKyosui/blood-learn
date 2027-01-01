@@ -1,0 +1,6 @@
+Package {
+    name: "memo-cli"
+    entry: "memo_cli.main"
+    deps: [Dep { name: "memo", caps: [] }]
+    caps: [.Env, .Fs, .Stdio]
+}
