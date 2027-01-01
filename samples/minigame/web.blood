@@ -1,0 +1,43 @@
+/// ページから呼ばれる入り口。ルールも絵もここには書かない。
+///
+/// Bloodの `World` はページへそのまま渡せないので、`std.hot` の箱に入れて番号だけを渡す。
+/// 番号が正しくないときは何もしないで、0を返す。
+namespace sanso.web
+
+/// 新しいゲームを作り、その番号を返す。
+@export("new_game")
+pub fn new_game(seed: u32) -> u64 { std.hot.box_new(sanso.World.new(seed)) }
+
+/// `keys` は、1が上、2が下、4が開始。足し合わせて渡す。
+@export("tick")
+pub fn tick(game: u64, keys: u32) {
+    let pressed = sanso.Keys { up: keys & 1 != 0, down: keys & 2 != 0, start: keys & 4 != 0 }
+    let _ = std.hot.try_with_box_mut<sanso.World, ()>(game) { mut w => w.tick(pressed) }
+}
+
+/// ページが用意した `frame` に、今の画面を書く。
+/// 箱を開けるブロックの中では外の `frame` を変えられないので、いったん取り出して、終わったら戻す。
+@export("draw")
+pub fn draw(game: u64, mut frame: [u8]) {
+    let .Some(w) = std.hot.try_box_take<sanso.World>(game) else { return }
+    w.draw(mut frame)
+    std.hot.box_put(game, move w)
+}
+
+/// 0が始まる前、1が遊んでいる途中、2が終わったあと。
+@export("phase")
+pub fn phase(game: u64) -> u32 {
+    std.hot.try_with_box<sanso.World, u32>(game) { w =>
+        match w.phase {
+            .Ready => 0,
+            .Playing => 1,
+            .Over => 2,
+        }
+    } ?? 0
+}
+
+@export("score")
+pub fn score(game: u64) -> u32 { std.hot.try_with_box<sanso.World, u32>(game) { w => w.score } ?? 0 }
+
+@export("best")
+pub fn best(game: u64) -> u32 { std.hot.try_with_box<sanso.World, u32>(game) { w => w.best } ?? 0 }

@@ -1,0 +1,184 @@
+/// 「さんそ便」のルール。画面のことも、ブラウザーのことも知らない。
+namespace sanso
+
+/// 画面の大きさ（ドット）。
+pub const WIDTH: i32 = 160
+pub const HEIGHT: i32 = 100
+
+/// 位置は1ドットを16に分けた整数で持つ。小数を使わないので、同じ入力なら必ず同じ結果になる。
+pub const DOT: i32 = 16
+
+/// 血管の内側で、赤血球の中心が動ける範囲。
+pub const TOP: i32 = 24 * DOT
+pub const BOTTOM: i32 = 80 * DOT
+pub const START_Y: i32 = 52 * DOT
+pub const PLAYER_X: i32 = 36 * DOT
+
+pub const MAX_CARGO: u32 = 3
+pub const MAX_HEARTS: u32 = 3
+
+/// ぶつかったあと、次にぶつからない時間（1秒は60回）。
+pub const SAFE_TICKS: u32 = 90
+
+/// ものが現れる間隔。時間ではなく、流れた長さで測る。
+priv const GAP: i32 = 38 * DOT
+
+@derive(Copy, Eq, Show)
+pub enum Phase { Ready, Playing, Over }
+
+@derive(Copy, Eq, Show)
+pub enum Kind {
+    Bubble,
+    Clot,
+    Hungry,
+    Fed,
+}
+
+/// 流れてくるもの。`x` と `y` は中心の位置。
+@derive(Copy, Eq, Show)
+pub struct Item { kind: Kind, x: i32, y: i32 }
+
+/// 1回分の入力。キーでも指でも、ページがこの形にして渡す。
+@derive(Copy, Eq, Show)
+pub struct Keys { up: bool = false, down: bool = false, start: bool = false }
+
+/// ゲームのすべて。Bloodには書きかえられるグローバル変数がないので、全部ここに入る。
+pub struct World {
+    phase: Phase = .Ready
+    y: i32 = START_Y
+    cargo: u32 = 0
+    hearts: u32 = MAX_HEARTS
+    safe: u32 = 0
+    score: u32 = 0
+    best: u32 = 0
+    ticks: u32 = 0
+    gap: i32 = GAP
+    spawned: u32 = 0
+    random: u32
+    items: Vec<Item> = []
+}
+
+/// `seed` が同じなら、流れてくるものの順番も同じになる。
+pub fn World.new(seed: u32) -> World {
+    World { random: if seed == 0 { 1 } else { seed } }
+}
+
+/// 流れの速さ。10秒ごとに少し速くなる。
+pub fn World.flow(w: World) -> i32 {
+    std.num.min(12 + (w.ticks / 600).to_i32() * 2, 30)
+}
+
+/// 赤血球の速さ。酸素を積むほど重くなる。
+pub fn World.agility(w: World) -> i32 { 24 - w.cargo.to_i32() * 3 }
+
+/// ゲームを1/60秒だけ進める。
+pub fn World.tick(mut w: World, keys: Keys) {
+    match w.phase {
+        .Playing => w.play(keys),
+        // 終わった直後は少し待つ。連打していても、点数を見る前に始まらない。
+        .Over if w.safe > 0 => w.safe -= 1,
+        .Ready | .Over => {
+            if keys.start { w.restart() }
+        },
+    }
+}
+
+/// 最高点と乱数の続きだけを残して、最初の状態に戻す。
+priv fn World.restart(mut w: World) {
+    w = World { phase: .Playing, best: w.best, random: w.random }
+}
+
+priv fn World.play(mut w: World, keys: Keys) {
+    w.ticks += 1
+    if w.safe > 0 { w.safe -= 1 }
+    w.steer(keys)
+    w.drift()
+    w.gap -= w.flow()
+    if w.gap <= 0 {
+        w.gap += GAP
+        w.spawn()
+    }
+    if w.hearts == 0 {
+        w.phase = .Over
+        w.best = std.num.max(w.best, w.score)
+    }
+}
+
+priv fn World.steer(mut w: World, keys: Keys) {
+    let step = w.agility()
+    if keys.up { w.y -= step }
+    if keys.down { w.y += step }
+    w.y = std.num.clamp(w.y, TOP, BOTTOM)
+}
+
+/// 全部を左へ流し、赤血球に触れたものを処理する。残ったものだけを詰め直す。
+priv fn World.drift(mut w: World) {
+    let flow = w.flow()
+    let items = std.mem.take(mut w.items)
+    for item in items {
+        let moved = Item { x: item.x - flow, ..item }
+        if w.meet(moved) is .Some(left) && left.x > -12 * DOT {
+            w.items.push(left)
+        }
+    }
+}
+
+/// 赤血球とものが出会ったときのルール。`.None` は、そのものが消えること。
+pub fn World.meet(mut w: World, item: Item) -> Option<Item> {
+    if !touches(item, w.y) { return .Some(item) }
+    match item.kind {
+        .Bubble => {
+            if w.cargo == MAX_CARGO { return .Some(item) }
+            w.cargo += 1
+            .None
+        },
+        .Clot => {
+            if w.safe > 0 { return .Some(item) }
+            w.hearts -= 1
+            w.cargo = 0
+            w.safe = SAFE_TICKS
+            .None
+        },
+        .Hungry => {
+            if w.cargo == 0 { return .Some(item) }
+            w.score += delivery(w.cargo)
+            w.cargo = 0
+            .Some(Item { kind: .Fed, ..item })
+        },
+        .Fed => .Some(item),
+    }
+}
+
+/// まとめて届けるほど得になる。1個で1点、2個で4点、3個で9点。
+pub fn delivery(cargo: u32) -> u32 { cargo * cargo }
+
+priv fn touches(item: Item, y: i32) -> bool {
+    let reach: i32 = match item.kind {
+        .Bubble | .Clot => 8 * DOT,
+        .Hungry | .Fed => 11 * DOT,
+    }
+    (item.x - PLAYER_X).abs() <= reach && (item.y - y).abs() <= reach
+}
+
+/// 5回に1回は必ず届け先を出す。残りは酸素と血のかたまりが半々。
+pub fn World.spawn(mut w: World) {
+    w.spawned += 1
+    let x = WIDTH * DOT + 10 * DOT
+    let item = if w.spawned % 5 == 0 {
+        Item { kind: .Hungry, x, y: if w.roll(2) == 0 { 15 * DOT } else { 89 * DOT } }
+    } else {
+        let kind: Kind = if w.roll(2) == 0 { .Bubble } else { .Clot }
+        Item { kind, x, y: TOP + w.roll(57).to_i32() * DOT }
+    }
+    w.items.push(item)
+}
+
+/// 0以上 `sides` 未満の数を返す（xorshift）。
+priv fn World.roll(mut w: World, sides: u32) -> u32 requires sides > 0 {
+    let r = w.random
+    r ^= r << 13
+    r ^= r >> 17
+    r ^= r << 5
+    w.random = r
+    (r >> 8) % sides
+}

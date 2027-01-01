@@ -1,0 +1,119 @@
+/// 「さんそ便」の描画。1ドットを赤、緑、青、不透明度の4バイトで、渡されたバイト列に書く。
+/// この並びは、ブラウザーの `ImageData` と同じ。
+namespace sanso
+
+pub const PIXELS: u64 = 160 * 100
+pub const FRAME_BYTES: u64 = PIXELS * 4
+
+/// 今の `World` を1枚の絵にする。`World` は読むだけで、変えない。
+pub fn World.draw(w: World, mut frame: [u8]) requires frame.len() == FRAME_BYTES {
+    vessel(mut frame, w.ticks.to_i32() * 2 / 3)
+    for item in w.items {
+        item.draw(mut frame)
+    }
+    w.draw_player(mut frame)
+    w.draw_panel(mut frame)
+}
+
+priv fn Item.draw(item: Item, mut frame: [u8]) {
+    let x = item.x / DOT
+    let y = item.y / DOT
+    match item.kind {
+        .Bubble => stamp(mut frame, art.BUBBLE, x, y),
+        .Clot => stamp(mut frame, art.CLOT, x, y),
+        .Hungry => stamp(mut frame, art.HUNGRY, x, y),
+        .Fed => stamp(mut frame, art.FED, x, y),
+    }
+}
+
+priv fn World.draw_player(w: World, mut frame: [u8]) {
+    // ぶつかった直後は点滅させて、無敵の時間を見せる。
+    if w.safe % 8 >= 4 { return }
+    let x = PLAYER_X / DOT
+    let y = w.y / DOT
+    for i in 0..w.cargo.to_i32() {
+        stamp(mut frame, art.BUBBLE, x - 9 - i * 6, y + i % 2 * 3 - 1)
+    }
+    stamp(mut frame, if w.ticks % 150 >= 144 { art.PLAYER_BLINK } else { art.PLAYER }, x, y)
+}
+
+/// 点数、ハート、始める前と終わったあとの表示。
+priv fn World.draw_panel(w: World, mut frame: [u8]) {
+    number(mut frame, w.score, 4, 3, 1)
+    for i in 0..w.hearts.to_i32() {
+        stamp(mut frame, art.HEART, WIDTH - 8 - i * 9, 6)
+    }
+    match w.phase {
+        .Playing => {},
+        .Ready => stamp(mut frame, art.START, WIDTH / 2, HEIGHT / 2),
+        .Over => {
+            number(mut frame, w.score, WIDTH / 2 - digits(w.score) * 6, 30, 3)
+            if w.safe == 0 { stamp(mut frame, art.START, WIDTH / 2, 64) }
+        },
+    }
+}
+
+/// 血管の壁と、流れる血の背景。`scroll` の分だけ左へずらす。
+priv fn vessel(mut frame: [u8], scroll: i32) {
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let wave = ripple(x + scroll)
+            let color: u32 = if y < 14 + wave || y >= 90 - wave {
+                0x7d2433
+            } else if y < 16 + wave || y >= 88 - wave {
+                0xb5475a
+            } else if (x + scroll * 2 + y * 37) % 61 == 0 {
+                0x5a1a26
+            } else {
+                0x3d101b
+            }
+            dot(mut frame, x, y, color)
+        }
+    }
+}
+
+/// 壁のでこぼこ。0から3まで上がって、また下がる。
+priv fn ripple(x: i32) -> i32 {
+    let step = x / 4 % 6
+    if step < 3 { step } else { 6 - step }
+}
+
+/// ドット絵の中心を `(cx, cy)` に合わせて置く。画面からはみ出た分は描かない。
+pub fn stamp(mut frame: [u8], sprite: [str], cx: i32, cy: i32) {
+    let top = cy - sprite.len().to_i32() / 2
+    for row in 0..sprite.len() {
+        let line = sprite[row]
+        let left = cx - line.len().to_i32() / 2
+        for col in 0..line.len() {
+            if art.ink(line.byte(col)) is .Some(color) {
+                dot(mut frame, left + col.to_i32(), top + row.to_i32(), color)
+            }
+        }
+    }
+}
+
+/// 左上を `(x, y)` にして数を書く。`size` は1ドットを何倍にするか。
+priv fn number(mut frame: [u8], n: u32, x: i32, y: i32, size: i32) {
+    let text = "$n"
+    for place in 0..text.len() {
+        let glyph = art.DIGITS[(text.byte(place) - '0').to_u64()]
+        for i in 0..15 * size * size {
+            let col = i % (3 * size)
+            let row = i / (3 * size)
+            if glyph.byte((row / size * 3 + col / size).to_u64()) == 'w' {
+                dot(mut frame, x + place.to_i32() * 4 * size + col, y + row, 0xffffff)
+            }
+        }
+    }
+}
+
+priv fn digits(n: u32) -> i32 { "$n".len().to_i32() }
+
+priv fn dot(mut frame: [u8], x: i32, y: i32, color: u32) {
+    if x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT { return }
+    let at = (y * WIDTH + x).to_u64() * 4
+    frame[at] = (color >> 16).to_u8()
+    frame[at + 1] = (color >> 8).to_u8()
+    frame[at + 2] = color.to_u8()
+    frame[at + 3] = 255
+}
