@@ -6,6 +6,8 @@ pub struct State {
     pub book: web.Query<memo.Book>
     pub save: web.Mutation<memo.Memo, web.RpcError<AddError>>
     pub draft: str
+    /// いま保存を頼んでいる文字。
+    pub sent: str
     pub query: str
 }
 
@@ -18,7 +20,7 @@ pub enum Msg {
 }
 
 pub fn init(move _p: ()) -> State {
-    State { book: web.Query.idle(), save: web.Mutation.idle(), draft: "", query: "" }
+    State { book: web.Query.idle(), save: web.Mutation.idle(), draft: "", sent: "", query: "" }
 }
 
 /// ページが動き始めたら、サーバーからメモ帳を読む。
@@ -37,12 +39,14 @@ pub fn on(mut s: State, move msg: Msg, mut c: web.Cmds<Msg>) {
         .Draft(text) => s.draft = move text,
         .Query(text) => s.query = move text,
         .Add => {
-            let _ = s.save.run(mut c, add_memo().request_json(NewMemo { text: s.draft.clone() }))
+            let new = NewMemo { text: s.draft.clone() }
+            if s.save.run(mut c, add_memo().request_json(new)) is .Some(_) { s.sent = new.text }
         },
         .Loaded(reply) => { let _ = s.book.receive(reply) },
         .Saved(reply) => {
             if s.save.receive(add_memo(), move reply) {
-                s.draft = ""
+                // 返事を待つ間に次のメモを打ち始めていたら、それは残す。
+                if s.draft == s.sent { s.draft = "" }
                 s.book.refresh(mut c)
             }
         },

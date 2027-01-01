@@ -44,3 +44,13 @@ test "断られたら理由を出す" {
     t.reply_json(last_request(t), 422, AddError.Empty)
     assert t.render_html().contains("空のメモは追加できません")
 }
+
+test "保存を待つ間に打った文字は消さない" {
+    let t = web.TestApp.new(app(), ())?
+    t.reply_json(last_request(t), 200, memo.Book.new())
+    assert t.input("add/draft", "牛乳を買う")
+    assert t.submit("add", [])
+    assert t.input("add/draft", "次のメモ")
+    t.reply_json(last_request(t), 201, memo.Memo { id: 1, text: "牛乳を買う" })
+    assert t.state().draft == "次のメモ"
+}
