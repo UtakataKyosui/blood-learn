@@ -25,6 +25,8 @@
 
 TypeScript・Rustとの違いは [comparison/](comparison/) にまとめています。
 
+Bloodで作られたソフトの一覧は [ecosystem/](ecosystem/) にあります。
+
 ## フォルダー
 
 | 場所 | 中身 |
@@ -33,6 +35,7 @@ TypeScript・Rustとの違いは [comparison/](comparison/) にまとめてい�
 | `answers/` | 練習の答え。レッスンの `exercise.blood` と置きかえても動きます |
 | `log/` | 学習記録 |
 | `comparison/` | TypeScript・Rustとの比較 |
+| `ecosystem/` | Bloodで作られたソフトの一覧 |
 | `.claude/skills/blood/` | Claude Code用の公式Skill |
 
 ## よく使うコマンド
