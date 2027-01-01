@@ -1,0 +1,15 @@
+Package {
+    name: "app"
+    deps: [
+        Dep { name: "native", source: .Path { path: "../.blood-native/native" } }
+        // 中心の処理はCLI版と同じパッケージ。
+        Dep {
+            name: "memo"
+            source: .Git {
+                url: "https://github.com/UtakataKyosui/blood-learn.git"
+                rev: "7dfef3b529a984db878e81732ea87f1dce86ce2b"
+                path: "samples/memo/core"
+            }
+        }
+    ]
+}

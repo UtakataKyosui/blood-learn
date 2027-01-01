@@ -1,0 +1,53 @@
+/// メモ帳のモバイル版。メモの一覧画面だけを作る。
+/// 中心の処理は memo パッケージにあり、ここには画面のことだけを書く。
+namespace app
+
+pub struct State { book: memo.Book }
+
+/// 最初の状態。追加画面はまだないので、見本のメモを入れておく。
+pub fn init() -> State {
+    let book = memo.Book.new()
+    for text in [
+        "牛乳を買う"
+        "Bloodの所有権を復習"
+        "BloodでWasmを作る"
+        "長いメモは折り返して、行の高さがそのぶん伸びる。ほかの行はそのまま下へずれる"
+        "図書館の本を返す"
+    ] {
+        let _ = book.add(text) catch { memo.EmptyMemo {} => 0 }
+    }
+    State { book: move book }
+}
+
+/// 一覧を見るだけなので、起きることはまだない。
+/// ただしBloodのenumは空にできないので、使わないものを1つ置く。
+@derive(Copy, Eq)
+pub enum Msg { Nothing }
+
+pub fn on(mut _s: State, move msg: Msg, mut _cmds: native.Cmds<Msg>) { let _ = msg }
+
+const PAGE: native.Style = native.Style { flex: 1.0, padding_x: 20.0, gap: 8.0 }
+const TITLE: native.Style = native.Style { font_size: 32.0, line_height: 40.0, weight: .Bold }
+const COUNT: native.Style = native.Style { font_size: 15.0, line_height: 20.0, opacity: 0.6, margin_bottom: 8.0 }
+const LIST: native.Style = native.Style { flex: 1.0, gap: 8.0 }
+const CARD: native.Style = native.Style { padding: 14.0, radius: 12.0 }
+const TEXT: native.Style = native.Style { font_size: 17.0, line_height: 24.0 }
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    let paper = if v.env.dark { native.rgb(0x100B0C) } else { native.rgb(0xF3F4F6) }
+    let card = if v.env.dark { native.rgb(0x241A1C) } else { native.WHITE }
+    let memos = s.book.list()
+    let top = v.env.top + 16.0
+    let bottom = v.env.bottom
+
+    v.col("page", native.Style { background: paper, padding_top: top, padding_bottom: bottom, ..PAGE }) { v =>
+        v.text("title", "メモ帳", TITLE)
+        v.text("count", "${memos.len()}件", COUNT)
+        // 画面に見えている行だけを作る。30.0は、行の高さを測る前の仮の値。
+        v.feed("list", memos.len(), { _i => 52.0 }, LIST) { v, i =>
+            v.row("memo", native.Style { background: card, ..CARD }) { v =>
+                v.text("text", memos[i].text, TEXT)
+            }
+        }
+    }
+}

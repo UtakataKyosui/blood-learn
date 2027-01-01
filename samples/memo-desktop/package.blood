@@ -1,0 +1,24 @@
+Package {
+    name: "memo_desktop"
+    entry: "memo_desktop.main"
+    toolchain: "0.0.30"
+    deps: [
+        // 中心の処理はCLI版と同じパッケージ。
+        Dep {
+            name: "memo"
+            source: .Git {
+                url: "https://github.com/UtakataKyosui/blood-learn.git"
+                rev: "7dfef3b529a984db878e81732ea87f1dce86ce2b"
+                path: "samples/memo/core"
+            }
+        }
+        // ui は中にC言語などの部品を持つので、使うことを明示して許す。
+        Dep {
+            name: "ui"
+            source: .Blood
+            allow_ffi: true
+            allow_callbacks: ["blood_ui_live_relayout_cb"]
+        }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+    ]
+}

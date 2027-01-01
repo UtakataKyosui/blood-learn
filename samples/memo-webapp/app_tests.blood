@@ -1,0 +1,56 @@
+/// ブラウザーを使わずに、ブラウザー側を動かして確かめる。サーバーの役はテストがする。
+namespace memo_web
+
+priv fn sample() -> memo.Book fails { memo.EmptyMemo } {
+    let b = memo.Book.new()
+    b.add("牛乳を買う")?
+    b.add("Bloodの所有権を復習")?
+    b
+}
+
+/// まだ答えていない要求のうち、いちばん新しいもの。
+priv fn last_request(t: web.TestApp<State, Msg>) -> web.RequestId {
+    let all = t.pending_fetches()
+    all[all.len() - 1].0
+}
+
+test "読んだメモを並べ、検索はサーバーに聞かない" {
+    let t = web.TestApp.new(app(), ())?
+    assert t.render_html().contains("読み込み中です")
+    t.reply_json(last_request(t), 200, sample()?)
+    assert t.render_html().contains("2件のうち2件")
+
+    assert t.input("query", "blood")
+    assert t.render_html().contains("2件のうち1件")
+    assert !t.render_html().contains("牛乳を買う")
+    assert t.pending_fetches().is_empty()
+}
+
+test "追加すると欄が空に戻り、一覧を読み直す" {
+    let t = web.TestApp.new(app(), ())?
+    t.reply_json(last_request(t), 200, memo.Book.new())
+    assert t.input("add/draft", "牛乳を買う")
+    assert t.submit("add", [])
+    t.reply_json(last_request(t), 201, memo.Memo { id: 1, text: "牛乳を買う" })
+    assert t.state().draft.is_empty()
+    t.reply_json(last_request(t), 200, sample()?)
+    assert t.render_html().contains("牛乳を買う")
+}
+
+test "断られたら理由を出す" {
+    let t = web.TestApp.new(app(), ())?
+    t.reply_json(last_request(t), 200, memo.Book.new())
+    assert t.submit("add", [])
+    t.reply_json(last_request(t), 422, AddError.Empty)
+    assert t.render_html().contains("空のメモは追加できません")
+}
+
+test "保存を待つ間に打った文字は消さない" {
+    let t = web.TestApp.new(app(), ())?
+    t.reply_json(last_request(t), 200, memo.Book.new())
+    assert t.input("add/draft", "牛乳を買う")
+    assert t.submit("add", [])
+    assert t.input("add/draft", "次のメモ")
+    t.reply_json(last_request(t), 201, memo.Memo { id: 1, text: "牛乳を買う" })
+    assert t.state().draft == "次のメモ"
+}

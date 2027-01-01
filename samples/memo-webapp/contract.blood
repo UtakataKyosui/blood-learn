@@ -1,0 +1,14 @@
+/// ブラウザーとサーバーの約束。両方がこの1枚を使うので、食い違うとビルドが通らない。
+namespace memo_web
+
+@derive(std.Json)
+pub struct NewMemo { pub text: str }
+
+@derive(Copy, std.Json)
+pub enum AddError { Empty }
+
+pub fn read_book() -> web.Endpoint<(), memo.Book> { web.Endpoint.get("/api/memos") }
+
+pub fn add_memo() -> web.Endpoint<NewMemo, memo.Memo, AddError> {
+    web.Endpoint.post("/api/memos")
+}

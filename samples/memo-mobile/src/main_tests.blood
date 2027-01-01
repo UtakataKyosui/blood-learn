@@ -1,0 +1,14 @@
+/// スマホを使わずに、画面の中身を確かめる。
+namespace app
+
+test "メモを足した順に並べる" {
+    let t = native.Test.open<State, Msg>(init(), draw, on)
+    assert t.text("page/count") == "5件"
+    assert t.text("page/list/0/memo/text") == "牛乳を買う"
+}
+
+test "メモがなければ0件と出す" {
+    let t = native.Test.open<State, Msg>(State { book: memo.Book.new() }, draw, on)
+    assert t.text("page/count") == "0件"
+    assert !t.has("page/list/0/memo")
+}

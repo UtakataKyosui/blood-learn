@@ -1,0 +1,25 @@
+/// メモ帳を1つのJSONファイルに保存する。
+namespace memo_web
+
+priv const FILE: str = "memos.json"
+
+/// 読み書きに失敗した理由。サーバーの記録にだけ出す。
+@derive(Show)
+pub struct StoreError { pub why: str }
+
+/// ファイルがまだなければ、空のメモ帳から始める。
+pub fn load_book() -> memo.Book needs { std.sys.Fs } fails { StoreError } {
+    try {
+        if !std.sys.Fs.exists(FILE)? { return memo.Book.new() }
+        memo.Book.from_json(std.sys.Fs.read_text(FILE)?)?
+    } catch {
+        std.sys.IoError { .. } => fail StoreError { why: "${FILE} を読めません" }
+        std.Malformed { .. } | std.json.Bad { .. } => fail StoreError { why: "${FILE} の中身が壊れています" }
+    }
+}
+
+pub fn save_book(book: memo.Book) needs { std.sys.Fs } fails { StoreError } {
+    std.sys.Fs.write_atomic(FILE, book.to_json()) catch {
+        std.sys.IoError { .. } => fail StoreError { why: "${FILE} に書けません" }
+    }
+}

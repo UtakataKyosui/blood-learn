@@ -1,0 +1,93 @@
+/// ブラウザーで動く側。Wasmになって、ページの中で動く。
+/// 検索はサーバーに聞かず、ここで memo パッケージを直接呼ぶ。
+namespace memo_web
+
+pub struct State {
+    pub book: web.Query<memo.Book>
+    pub save: web.Mutation<memo.Memo, web.RpcError<AddError>>
+    pub draft: str
+    /// いま保存を頼んでいる文字。
+    pub sent: str
+    pub query: str
+}
+
+pub enum Msg {
+    Draft(str)
+    Query(str)
+    Add
+    Loaded(web.Query.Reply)
+    Saved(web.Mutation.Reply)
+}
+
+pub fn init(move _p: ()) -> State {
+    State { book: web.Query.idle(), save: web.Mutation.idle(), draft: "", sent: "", query: "" }
+}
+
+/// ページが動き始めたら、サーバーからメモ帳を読む。
+pub fn on_mount(mut s: State, _env: web.Env, mut c: web.Cmds<Msg>) {
+    s.book.load(read_book().request_empty(), mut c)
+}
+
+/// サーバーの返事を、画面で起きたことに変える。
+pub fn listen(s: State, mut sub: web.Subs<Msg>) {
+    s.book.listen(mut sub) { move reply => .Loaded(reply) }
+    s.save.listen(mut sub) { move reply => .Saved(reply) }
+}
+
+pub fn on(mut s: State, move msg: Msg, mut c: web.Cmds<Msg>) {
+    match move msg {
+        .Draft(text) => s.draft = move text,
+        .Query(text) => s.query = move text,
+        .Add => {
+            let new = NewMemo { text: s.draft.clone() }
+            if s.save.run(mut c, add_memo().request_json(new)) is .Some(_) { s.sent = new.text }
+        },
+        .Loaded(reply) => { let _ = s.book.receive(reply) },
+        .Saved(reply) => {
+            if s.save.receive(add_memo(), move reply) {
+                // 返事を待つ間に次のメモを打ち始めていたら、それは残す。
+                if s.draft == s.sent { s.draft = "" }
+                s.book.refresh(mut c)
+            }
+        },
+    }
+}
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    v.form("add", "", { move _ => .Add }) { v =>
+        v.field("draft", "新しいメモ", s.draft, placeholder: "新しいメモ") { move t => .Draft(move t) }
+        v.submit("追加")
+    }
+    if s.save.error() is .Some(why) { v.p { v => v.text(explain(why)) } }
+    v.field("query", "検索", s.query, placeholder: "検索") { move t => .Query(move t) }
+
+    match s.book.state() {
+        .Initial { .. } => v.p { v => v.text("読み込み中です") },
+        .Failed { .. } => v.p { v => v.text("メモを読み込めませんでした") },
+        .Ready { value, .. } => list(value, s.query, mut v),
+    }
+}
+
+priv fn list(book: memo.Book, query: str, mut v: web.View<Msg>) {
+    let found = book.search(query)
+    v.p { v => v.text("${book.list().len()}件のうち${found.len()}件") }
+    v.ul { v =>
+        v.each(found[..], { m => "${m.id}" }) { m, v => v.li { v => v.text(m.text) } }
+    }
+}
+
+priv fn explain(why: web.RpcError<AddError>) -> str {
+    match why {
+        .Domain(_, .Empty) => "空のメモは追加できません",
+        _ => "保存できませんでした。もう一度試してください",
+    }
+}
+
+pub fn app() -> web.App<State, Msg> {
+    web.App.from("memo", init, draw, on).on_mount(on_mount).listen(listen)
+}
+
+@export("bw_call")
+pub fn bw_call(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.host.dispatch_prod(app(), op, h, arg, input, mut out)
+}

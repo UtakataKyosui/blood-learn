@@ -1,0 +1,12 @@
+# setup.sh と npm が作るもの
+vendor/
+node_modules/
+package-lock.json
+
+# 動かすと作られるもの
+.expo/
+.blood/
+.blood-native/
+workspace.blood
+/ios
+/android
