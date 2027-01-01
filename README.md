@@ -37,6 +37,7 @@ Bloodで作られたソフトの一覧は [ecosystem/](ecosystem/) にありま�
 | `comparison/` | TypeScript・Rustとの比較 |
 | `ecosystem/` | Bloodで作られたソフトの一覧 |
 | `.claude/skills/blood/` | Claude Code用の公式Skill |
+| `samples/memo-*/` | メモ帳を[デスクトップ](samples/memo-desktop/README.md)、[Webアプリ](samples/memo-webapp/README.md)、[モバイル](samples/memo-mobile/README.md)で作った例（Blood v0.0.30） |
 
 ## よく使うコマンド
 

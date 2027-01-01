@@ -1,0 +1,19 @@
+/// ポートも本物のファイルも使わずに、窓口へ要求を送って確かめる。
+namespace memo_web
+
+priv fn post(text: str) -> u16 needs { http.Call } fails { http.ClientError, http.InvalidHeader } {
+    let req = http.ClientRequest.post("http://app.test/api/memos")
+        .with_header("Origin", "http://app.test")?
+        .with_json(NewMemo { text: text.clone() })
+    http.Call.execute(req)?.status
+}
+
+test "足したメモが残り、空のメモは断る" {
+    provide { std.sys.MemFs, std.sys.SystemStdio, Site, http.Call.Loopback } {
+        assert post("牛乳を買う")? == 201
+        assert post("  ")? == 422
+        assert post("Bloodの所有権を復習")? == 201
+        let all = http.Call.execute(http.ClientRequest.get("http://app.test/api/memos"))?
+        assert all.json<memo.Book>()?.list().len() == 2
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "メモ帳",
+    "slug": "memo-mobile",
+    "version": "1.0.0",
+    "scheme": "memomobile",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "com.example.memomobile" },
+    "android": { "package": "com.example.memomobile" },
+    "plugins": ["blood-native"]
+  }
+}

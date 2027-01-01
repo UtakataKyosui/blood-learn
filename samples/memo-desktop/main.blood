@@ -1,0 +1,75 @@
+/// メモ帳のデスクトップ版。窓を1枚開いて、メモを足す、並べる、探す。
+/// 中心の処理は memo パッケージにあり、ここには画面のことだけを書く。
+namespace memo_desktop
+
+/// 画面が覚えておくこと。
+struct State {
+    book: memo.Book
+    draft: ui.TextField
+    query: ui.TextField
+    note: str
+}
+
+/// 画面で起きること。
+enum Msg {
+    Draft(ui.FieldChange)
+    Query(ui.FieldChange)
+    Add
+}
+
+fn State.new() -> State {
+    State { book: memo.Book.new(), draft: ui.TextField {}, query: ui.TextField {}, note: "" }
+}
+
+/// 起きたことに合わせて、覚えていることを変える。画面には触らない。
+fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Draft(change) => { let _ = s.draft.apply_change(change) }
+        .Query(change) => { let _ = s.query.apply_change(change) }
+        .Add => {
+            s.note = try { let id = s.book.add(s.draft.value)?; "${id}番に追加しました" } catch {
+                memo.EmptyMemo {} => "空のメモは追加できません"
+            }
+            s.draft = ui.TextField {}
+            cmds.focus(ui.key("root").child("add").child("draft"))
+        }
+    }
+}
+
+/// 覚えていることから画面を作る。変わるたびに全部書き直すつもりで書く。
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(20.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let found = s.book.search(s.query.value)
+
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, style: root }) { mut v =>
+        v.text("title", "メモ帳", title)
+        v.row("add", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            ui.kit.field(mut v, "draft", "新しいメモ", s.draft, .Dark) { move c => .Draft(move c) }
+            v.on_key(.Enter, ui.Mods {}, .Add)
+            ui.kit.button(mut v, "add", "追加", ui.kit.ButtonStyle { kind: .Primary }, .Dark, .Add)
+        }
+        ui.kit.field(mut v, "query", "検索", s.query, .Dark) { move c => .Query(move c) }
+        v.text("count", "${s.book.list().len()}件のうち${found.len()}件", muted)
+        v.scroll("list", ui.Box { h: .Fill, gap: 6.0 }) { mut v =>
+            for m in found { row(m, mut v) }
+        }
+        v.text("note", s.note, muted)
+    }
+}
+
+fn row(m: memo.Memo, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let card = v.style(ui.Style { bg: .Some(t.surface), radius: 8.0, pad: ui.Insets.xy(12.0, 8.0) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    v.row("m${m.id}", ui.Box { gap: 10.0, style: card }) { mut v =>
+        v.text("id", "${m.id}", muted)
+        v.label(m.text)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.app.run("メモ帳", 420.0, 480.0, State.new(), draw, on) }
+}

@@ -1,0 +1,51 @@
+Package {
+    name: "memo_web"
+    entry: "memo_web.main"
+    toolchain: "0.0.30"
+    // サーバーが触ってよいもの。ここに書いていないものは使えない。
+    caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
+    // ブラウザーから呼ばれる入口。
+    ffi: Ffi { symbols: ["bw_call"] }
+    deps: [
+        // 中心の処理はCLI版と同じパッケージ。
+        Dep {
+            name: "memo"
+            source: .Git {
+                url: "https://github.com/UtakataKyosui/blood-learn.git"
+                rev: "c4a6055bf040b8f13e246fdfb2917052edcaf8ff"
+                path: "samples/memo/core"
+            }
+        }
+        Dep {
+            name: "web"
+            source: .Git {
+                url: "https://github.com/anomalyco/blood-web.git"
+                rev: "8c85c3e72a82c64792a0ede1a312526b9948f596"
+                path: "pkg/web"
+            }
+        }
+        Dep {
+            name: "web.runtime"
+            source: .Git {
+                url: "https://github.com/anomalyco/blood-web.git"
+                rev: "8c85c3e72a82c64792a0ede1a312526b9948f596"
+                path: "pkg/web/runtime"
+            }
+        }
+        Dep {
+            name: "web.http"
+            source: .Git {
+                url: "https://github.com/anomalyco/blood-web.git"
+                rev: "8c85c3e72a82c64792a0ede1a312526b9948f596"
+                path: "pkg/web/http"
+            }
+            caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+        }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
+        Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
+    ]
+}
