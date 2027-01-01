@@ -1,0 +1,18 @@
+/// `memo` の検索を、WebAssemblyから呼べる形にして外へ出す。
+namespace memo_web
+
+/// `book` はメモ帳のJSON、`query` は探す言葉。どちらもUTF-8のバイト列で受け取る。
+/// 当てはまったメモの番号を `out` に入るだけ書き、当てはまった件数を返す。
+/// JSONや文字として読めないときは -1 を返す。`@export` の関数は `fails` を持てないため。
+@export("memo_search")
+pub fn search(book: [u8], query: [u8], mut out: [u64]) -> i32 {
+    try {
+        let hits = memo.Book.from_json(book.to_str()?)?.search(query.to_str()?)
+        for i in 0..std.num.min(hits.len(), out.len()) {
+            out[i] = hits[i].id
+        }
+        hits.len().to_i32()
+    } catch {
+        std.Malformed { .. } | std.json.Bad { .. } => -1,
+    }
+}

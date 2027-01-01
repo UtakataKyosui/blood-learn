@@ -37,6 +37,7 @@ Bloodで作られたソフトの一覧は [ecosystem/](ecosystem/) にありま�
 | `answers/` | 練習の答え。レッスンの `exercise.blood` と置きかえても動きます |
 | `log/` | 学習記録 |
 | `comparison/` | TypeScript・Rustとの比較 |
+| `samples/memo/` | 作るものの種類ごとの比較。[メモ帳のCLIとWeb部品](samples/memo/README.md) |
 | `ecosystem/` | Bloodで作られたソフトの一覧 |
 | `.claude/skills/blood/` | Claude Code用の公式Skill |
 
